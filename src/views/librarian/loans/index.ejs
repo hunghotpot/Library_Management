@@ -1,0 +1,131 @@
+<%- include('../../partials/header') %>
+<div class="page-head">
+  <h1 class="page-title">Phiếu mượn</h1>
+  <a href="/librarian/loans/new" class="btn btn--primary">Lập phiếu mượn</a>
+</div>
+
+<%
+  const queue = [
+    { label: 'Tất cả', value: '', count: counts.tat_ca },
+    { label: 'Quá hạn', value: 'Quá hạn', count: counts.qua_han, alert: true },
+    { label: 'Chờ xác nhận trả', value: 'Chờ xác nhận trả', count: counts.cho_xac_nhan_tra, alert: true },
+    { label: 'Chờ duyệt', value: 'Chờ duyệt', count: counts.cho_duyet, alert: true },
+  ];
+  const chipActive = queue.some(function (c) { return c.value === filters.trang_thai; });
+%>
+<nav class="chips" aria-label="Lọc nhanh theo hàng đợi">
+  <% queue.forEach(function (c) { %>
+    <a class="chip <%= filters.trang_thai === c.value ? 'is-active' : '' %> <%= c.alert && c.count > 0 ? 'chip--alert' : '' %>"
+       href="<%= list.url({ trang_thai: c.value, page: 1 }) %>"
+       <%- filters.trang_thai === c.value ? 'aria-current="true"' : '' %>>
+      <%= c.label %> <span class="chip__count"><%= c.count %></span>
+    </a>
+  <% }) %>
+</nav>
+
+<form method="get" action="/librarian/loans" class="list-toolbar">
+  <div class="search-bar">
+    <label for="f-doc-gia" class="visually-hidden">Độc giả (mã hoặc tên)</label>
+    <input type="search" id="f-doc-gia" name="doc_gia" value="<%= filters.doc_gia %>" placeholder="Tìm độc giả theo mã hoặc tên">
+    <button type="submit" class="btn">Tìm kiếm</button>
+    <% if (filters.doc_gia || filters.ma_phieu || filters.ma_sach || filters.tu_ngay || filters.den_ngay || filters.trang_thai) { %>
+      <a href="/librarian/loans" class="btn">Xóa bộ lọc</a>
+    <% } %>
+  </div>
+  <details class="filters" <%= advancedOpen || (filters.trang_thai && !chipActive) ? 'open' : '' %>>
+    <summary>Bộ lọc<span class="only-wide">&nbsp;khác</span><span class="only-narrow">&nbsp;và sắp xếp</span></summary>
+    <nav class="sort-chips" aria-label="Sắp xếp danh sách">
+      <span class="sort-chips__label">Sắp xếp:</span>
+      <% [{ key: 'trang_thai', dir: 'asc', label: 'Ưu tiên' }, { key: 'han_tra', dir: 'asc', label: 'Hạn trả gần nhất' },
+          { key: 'ma_phieu_muon', dir: 'desc', label: 'Mới nhất' }].forEach(function (s) { %>
+        <a class="chip chip--small <%= list.sort === s.key && list.dir === s.dir ? 'is-active' : '' %>"
+           href="<%= list.url({ sort: s.key, dir: s.dir, page: 1 }) %>"><%= s.label %></a>
+      <% }) %>
+    </nav>
+    <div class="search-grid">
+      <div class="form__group"><label for="f-phieu">Mã phiếu</label>
+        <input type="text" id="f-phieu" name="ma_phieu" value="<%= filters.ma_phieu %>" inputmode="numeric"></div>
+      <div class="form__group"><label for="f-sach">Mã sách</label>
+        <input type="text" id="f-sach" name="ma_sach" value="<%= filters.ma_sach %>" inputmode="numeric"></div>
+      <div class="form__group"><label for="f-tu">Ngày mượn từ</label>
+        <input type="date" id="f-tu" name="tu_ngay" value="<%= filters.tu_ngay %>"></div>
+      <div class="form__group"><label for="f-den">Đến ngày</label>
+        <input type="date" id="f-den" name="den_ngay" value="<%= filters.den_ngay %>"></div>
+      <div class="form__group"><label for="f-tt">Trạng thái</label>
+        <select id="f-tt" name="trang_thai">
+          <option value="">Tất cả</option>
+          <% statuses.concat(['Quá hạn']).forEach(function (s) { %>
+            <option value="<%= s %>" <%= filters.trang_thai === s ? 'selected' : '' %>><%= s %></option>
+          <% }) %>
+        </select></div>
+    </div>
+  </details>
+</form>
+
+<% if (loans.length) { %>
+<div class="table-wrap table-wrap--cards" role="region" aria-label="Danh sách phiếu mượn" tabindex="0">
+  <table class="table table--loans">
+    <caption class="visually-hidden">Danh sách phiếu mượn, sắp theo <%= list.sort === 'trang_thai' ? 'mức ưu tiên xử lý' : 'cột đã chọn' %></caption>
+    <thead>
+      <tr>
+        <%- include('../../partials/sort-th', { list, key: 'ma_phieu_muon', label: 'Phiếu' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'ma_doc_gia', label: 'Độc giả' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'trang_thai', label: 'Trạng thái' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'han_tra', label: 'Hạn trả' }) %>
+        <th scope="col">Sách</th>
+        <%- include('../../partials/sort-th', { list, key: 'ngay_tao', label: 'Ngày tạo' }) %>
+      </tr>
+    </thead>
+    <tbody>
+      <% loans.forEach(function (loan) { %>
+        <tr class="<%= loan.quaHan ? 'row--overdue' : '' %>">
+          <td data-label="Phiếu"><a class="loan-link" href="/librarian/loans/<%= loan.ma_phieu_muon %>">#<%= loan.ma_phieu_muon %></a></td>
+          <td data-label="Độc giả"><%= loan.ten_doc_gia %> <span class="muted">(<%= loan.ma_doc_gia %>)</span></td>
+          <td data-label="Trạng thái">
+            <%- include('../../partials/loan-status', { loan }) %>
+            <% if (loan.trang_thai === 'Đã trả' && loan.tien_phat) { %>
+              <div class="cell-note">Phạt <%= money(loan.tien_phat) %></div>
+            <% } else if (loan.quaHan) { %>
+              <div class="cell-note">Phạt tạm tính <span class="money money--danger"><%= money(loan.tienPhatTamTinh) %></span></div>
+            <% } %>
+          </td>
+          <td data-label="Hạn trả">
+            <% if (loan.han_tra) { %>
+              <%= fmtDate(loan.han_tra) %>
+              <% if (loan.quaHan) { %><div class="overdue-days">Trễ <%= loan.soNgayTre %> ngày</div><% } %>
+              <% if (loan.conLai !== null && loan.conLai >= 0) { %>
+                <% if (loan.conLai <= nhacHan) { %>
+                  <div><span class="due-note"><%= loan.conLai === 0 ? 'Hạn là hôm nay' : 'Còn ' + loan.conLai + ' ngày' %></span></div>
+                <% } else { %>
+                  <div class="cell-note">Còn <%= loan.conLai %> ngày</div>
+                <% } %>
+              <% } %>
+            <% } else { %><span class="muted">—</span><% } %>
+          </td>
+          <td data-label="Sách" class="cell-wrap"><%= loan.so_cuon %> cuốn: <%= loan.ds_sach %></td>
+          <td data-label="Ngày tạo">
+            <%= fmtDate(loan.ngay_tao) %>
+            <% if (loan.ngay_muon && loan.ngay_muon !== loan.ngay_tao) { %><div class="cell-note">Mượn <%= fmtDate(loan.ngay_muon) %></div><% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>
+<% if (loans.length) { %>
+  <%- include('../../partials/pagination', { list }) %>
+<% } else if (activeFilters.length) { %>
+  <div class="empty-state">
+    <p class="empty-state__title">Không có phiếu mượn nào khớp bộ lọc.</p>
+    <p class="muted">Đang lọc theo: <%= activeFilters.map(function (f) { return f.label + ' "' + f.value + '"'; }).join('; ') %>.</p>
+    <a href="/librarian/loans" class="btn">Xóa bộ lọc</a>
+  </div>
+<% } else { %>
+  <div class="empty-state">
+    <p class="empty-state__title">Chưa có phiếu mượn nào.</p>
+    <p class="muted">Phiếu xuất hiện khi độc giả gửi yêu cầu mượn hoặc khi bạn lập phiếu trực tiếp.</p>
+    <a href="/librarian/loans/new" class="btn btn--primary">Lập phiếu mượn</a>
+  </div>
+<% } %>
+<%- include('../../partials/footer') %>

@@ -1,0 +1,139 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <div>
+    <h1 class="page-title">Trang chủ thủ thư</h1>
+    <p class="muted page-sub">Số liệu tính đến ngày <%= fmtDate(asOf) %></p>
+  </div>
+  <a href="/librarian/loans/new" class="btn btn--primary">Lập phiếu mượn</a>
+</div>
+<% if (passwordChanged) { %><div class="alert alert--success">Đã đổi mật khẩu thành công.</div><% } %>
+
+<%
+  const none = stats.cho_duyet + stats.cho_tra + overdue.length + stats.yeu_cau_xoa === 0;
+  const tone = function (n, cls) { return n > 0 ? cls : ''; };
+%>
+<h2 class="section-title section-title--first">Việc cần xử lý</h2>
+<div class="stat-grid stat-grid--tasks">
+  <a class="stat stat--task <%= tone(stats.cho_duyet, 'stat--amber') %>" href="/librarian/loans?trang_thai=<%= encodeURIComponent('Chờ duyệt') %>">
+    <span class="stat__label">Yêu cầu mượn chờ duyệt</span>
+    <span class="stat__value"><%= stats.cho_duyet %><span class="stat__unit">phiếu</span></span></a>
+  <a class="stat stat--task <%= tone(stats.cho_tra, 'stat--amber') %>" href="/librarian/loans?trang_thai=<%= encodeURIComponent('Chờ xác nhận trả') %>">
+    <span class="stat__label">Yêu cầu trả chờ xác nhận</span>
+    <span class="stat__value"><%= stats.cho_tra %><span class="stat__unit">phiếu</span></span></a>
+  <a class="stat stat--task <%= tone(overdue.length, 'stat--alert') %>" href="/librarian/loans?trang_thai=<%= encodeURIComponent('Quá hạn') %>">
+    <span class="stat__label">Quá hạn chưa trả (<%= overdueBooks %> cuốn)</span>
+    <span class="stat__value"><%= overdue.length %><span class="stat__unit">phiếu</span></span></a>
+  <a class="stat stat--task" href="/librarian/readers?yeu_cau_xoa=1">
+    <span class="stat__label">Yêu cầu xóa tài khoản</span>
+    <span class="stat__value"><%= stats.yeu_cau_xoa %><span class="stat__unit">tài khoản</span></span></a>
+</div>
+<% if (none) { %><p class="muted">Không có việc nào cần xử lý lúc này.</p><% } %>
+
+<section class="inventory" aria-label="Kho sách và độc giả">
+  <div class="inventory__group">
+    <span class="inventory__title">Kho sách</span>
+    <dl class="inventory__list">
+      <div class="inventory__item"><dt>Đầu sách lưu hành</dt><dd><%= stats.dau_sach %></dd></div>
+      <div class="inventory__item"><dt>Tổng số cuốn</dt><dd><%= stats.tong_sach %></dd></div>
+      <div class="inventory__item"><dt>Còn trong thư viện</dt><dd><%= stats.sach_con %></dd></div>
+      <div class="inventory__item"><dt>Đang được mượn</dt><dd><%= stats.dang_muon %></dd></div>
+    </dl>
+  </div>
+  <div class="inventory__group">
+    <span class="inventory__title">Độc giả</span>
+    <dl class="inventory__list">
+      <div class="inventory__item"><dt>Có tài khoản</dt><dd><%= stats.doc_gia %></dd></div>
+    </dl>
+  </div>
+</section>
+
+<h2 class="section-title">Phiếu quá hạn chưa trả</h2>
+<% if (overdue.length) { %>
+<p class="hint hint--tight">Sắp theo trễ nhiều nhất. Tiền phạt tạm tính chỉ được ghi nhận trong hệ thống; thu tiền ngoài hệ thống khi xác nhận trả.</p>
+<div class="table-wrap table-wrap--cards"><table class="table table--cards table--queue">
+  <caption class="visually-hidden">Phiếu quá hạn chưa trả, sắp theo trễ nhiều nhất</caption>
+  <thead><tr><th scope="col">Phiếu</th><th scope="col">Độc giả</th><th scope="col">Sách</th><th scope="col">Hạn trả</th><th scope="col">Trễ</th><th scope="col" class="num">Phạt tạm tính</th></tr></thead>
+  <tbody>
+    <% overdue.forEach(function (l) { %>
+      <tr class="row--overdue">
+        <td class="cell-title"><a class="card-link" href="/librarian/loans/<%= l.ma_phieu_muon %>">#<%= l.ma_phieu_muon %></a></td>
+        <td data-label="Độc giả"><a href="/librarian/readers/<%= l.ma_doc_gia %>"><%= l.ten_doc_gia %></a> <span class="muted">(<%= l.ma_doc_gia %>)</span></td>
+        <td class="cell-wrap" data-label="Sách"><%= l.ds_sach %></td>
+        <td data-label="Hạn trả"><%= fmtDate(l.han_tra) %></td>
+        <td class="cell-status"><span class="badge badge--danger-solid">Quá hạn <%= l.soNgayTre %> ngày</span></td>
+        <td class="num" data-label="Phạt tạm tính"><span class="money money--danger"><%= money(l.tienPhatTamTinh) %></span></td>
+      </tr>
+    <% }) %>
+  </tbody>
+  <tfoot><tr><th scope="row" colspan="5">Tổng phạt tạm tính (<%= overdue.length %> phiếu)</th><td class="num"><span class="money money--danger"><%= money(overdueFine) %></span></td></tr></tfoot>
+</table></div>
+<% } else { %><p class="empty">Không có phiếu quá hạn.</p><% } %>
+
+<div class="home-split">
+<section>
+<h2 class="section-title">Nhắc hạn: <%= dueSoon.length %> phiếu đến hạn trong <%= nhacHan %> ngày tới</h2>
+<p class="hint hint--tight">Nhắc trước hạn trả <%= nhacHan %> ngày (tham số hệ thống).</p>
+<% if (dueSoon.length) { %>
+<div class="table-wrap table-wrap--cards"><table class="table table--cards table--queue">
+  <caption class="visually-hidden">Phiếu sắp đến hạn trả</caption>
+  <thead><tr><th scope="col">Phiếu</th><th scope="col">Độc giả</th><th scope="col">Sách</th><th scope="col">Hạn trả</th><th scope="col">Còn lại</th></tr></thead>
+  <tbody>
+    <% dueSoon.forEach(function (l) { %>
+      <tr>
+        <td class="cell-title"><a class="card-link" href="/librarian/loans/<%= l.ma_phieu_muon %>">#<%= l.ma_phieu_muon %></a></td>
+        <td data-label="Độc giả"><a href="/librarian/readers/<%= l.ma_doc_gia %>"><%= l.ten_doc_gia %></a> <span class="muted">(<%= l.ma_doc_gia %>)</span></td>
+        <td class="cell-wrap" data-label="Sách"><%= l.ds_sach %></td>
+        <td data-label="Hạn trả"><%= fmtDate(l.han_tra) %></td>
+        <td class="cell-status"><span class="due-note"><%= l.conLai === 0 ? 'Hạn là hôm nay' : 'Còn ' + l.conLai + ' ngày' %></span></td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table></div>
+<% } else { %><p class="empty">Không có phiếu sắp đến hạn.</p><% } %>
+</section>
+
+<section>
+<h2 class="section-title">Số lượt mượn theo thời gian</h2>
+<% if (rangeReset) { %><div class="alert alert--info" role="status">Khoảng ngày không hợp lệ hoặc dài quá 800 ngày, đang hiển thị 30 ngày gần nhất.</div><% } %>
+<%
+  const presetActive = presets.some(function (p) { return range.from === p.tu && range.to === p.den && range.unit === 'day'; });
+%>
+<nav class="chips chips--presets" aria-label="Mốc thời gian nhanh">
+  <% presets.forEach(function (p) { %>
+    <% const on = range.from === p.tu && range.to === p.den && range.unit === 'day'; %>
+    <a class="chip chip--small <%= on ? 'is-active' : '' %>" href="/librarian?tu=<%= p.tu %>&amp;den=<%= p.den %>&amp;nhom=day" <%- on ? 'aria-current="true"' : '' %>><%= p.label %></a>
+  <% }) %>
+  <% if (!presetActive) { %><a class="chip-reset" href="/librarian">Về 30 ngày gần nhất</a><% } %>
+</nav>
+<form method="get" action="/librarian" class="range-form">
+  <div class="form__group"><label for="r-tu">Từ ngày</label><input type="date" id="r-tu" name="tu" value="<%= range.from %>"></div>
+  <div class="form__group"><label for="r-den">Đến ngày</label><input type="date" id="r-den" name="den" value="<%= range.to %>"></div>
+  <div class="form__group"><label for="r-nhom">Gộp theo</label>
+    <select id="r-nhom" name="nhom">
+      <option value="day" <%= range.unit === 'day' ? 'selected' : '' %>>Ngày</option>
+      <option value="month" <%= range.unit === 'month' ? 'selected' : '' %>>Tháng</option>
+    </select></div>
+  <button type="submit" class="btn">Xem số liệu</button>
+</form>
+<% if (counts.length) { %>
+<%
+  const totalLoans = counts.reduce(function (sum, c) { return sum + Number(c.so_luot); }, 0);
+  const peak = counts.reduce(function (best, c) { return Number(c.so_luot) > Number(best.so_luot) ? c : best; }, counts[0]);
+  const label = function (c) { return range.unit === 'month' ? c.ky.slice(5, 7) + '/' + c.ky.slice(0, 4) : fmtDate(c.ky); };
+%>
+<p class="range-summary">Tổng <strong><%= totalLoans %></strong> phiếu · cao nhất <strong><%= peak.so_luot %></strong> phiếu (<%= label(peak) %>)</p>
+<div class="table-wrap table-wrap--scroll" role="region" aria-label="Số lượt mượn theo <%= range.unit === 'month' ? 'tháng' : 'ngày' %>" tabindex="0">
+  <table class="table">
+    <caption class="visually-hidden">Số lượt mượn theo <%= range.unit === 'month' ? 'tháng' : 'ngày' %></caption>
+    <thead><tr><th scope="col"><%= range.unit === 'month' ? 'Tháng' : 'Ngày' %></th><th scope="col" class="num">Lượt mượn (phiếu)</th></tr></thead>
+    <tbody>
+      <% counts.forEach(function (c) { %>
+        <tr><td><%= label(c) %></td><td class="num"><%= c.so_luot %></td></tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } else { %><p class="empty">Không có lượt mượn trong khoảng đã chọn.</p><% } %>
+</section>
+</div>
+<%- include('../partials/footer') %>

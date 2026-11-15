@@ -1,0 +1,77 @@
+<%- include('../../partials/header') %>
+<p><a href="/librarian/readers">‹ Danh sách độc giả</a></p>
+<div class="page-head">
+  <h1 class="page-title"><%= reader.ho_ten %> <span class="page-title__code">(<%= reader.ma_doc_gia %>)</span></h1>
+  <div class="actions">
+    <a href="/librarian/readers/<%= reader.ma_doc_gia %>/edit" class="btn">Sửa</a>
+    <% if (reader.trang_thai === 'Hoạt động') { %>
+    <a href="/librarian/loans/new?doc_gia=<%= reader.ma_doc_gia %>" class="btn btn--primary">Lập phiếu mượn</a>
+    <form method="post" action="/librarian/readers/<%= reader.ma_doc_gia %>/reset-password" class="inline-form"
+          data-confirm="Độc giả sẽ phải đổi mật khẩu ở lần đăng nhập kế tiếp."
+          data-confirm-title="Đặt lại mật khẩu của <%= reader.ho_ten %> (<%= reader.ma_doc_gia %>)?"
+          data-confirm-action="Đặt lại mật khẩu"
+          data-confirm-highlight="Mật khẩu sẽ về lại mã số <%= reader.ma_doc_gia %>."
+          data-confirm-highlight-tone="info">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn">Đặt lại mật khẩu</button>
+    </form>
+    <% if (summary.unreturned.length) { %>
+      <button type="button" class="btn btn--danger-outline" aria-disabled="true" aria-describedby="delete-reason">Xóa</button>
+    <% } else { %>
+    <form method="post" action="/librarian/readers/<%= reader.ma_doc_gia %>/delete" class="inline-form"
+          data-confirm="Tài khoản bị khóa; lịch sử mượn - trả vẫn được giữ."
+          data-confirm-title="Xóa độc giả <%= reader.ho_ten %> (<%= reader.ma_doc_gia %>)?"
+          data-confirm-action="Xóa độc giả"
+          data-confirm-highlight="Độc giả chuyển sang Ngừng hoạt động và không đăng nhập được nữa."
+          data-confirm-highlight-tone="danger">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn--danger-outline">Xóa</button>
+    </form>
+    <% } %>
+    <% } %>
+  </div>
+</div>
+<% if (reader.trang_thai === 'Hoạt động' && summary.unreturned.length) { %>
+  <p class="hint hint--warn hint--tight" id="delete-reason" role="status">Chưa thể xóa: còn <%= summary.unreturned.length %> phiếu chưa trả
+    (<%= summary.unreturned.map(function (l) { return '#' + l.ma_phieu_muon + (l.quaHan ? ' quá hạn ' + l.soNgayTre + ' ngày' : ''); }).join(', ') %>). Cần trả hết sách hoặc hủy yêu cầu trước.</p>
+<% } %>
+<section class="summary <%= summary.overdue.length ? 'summary--overdue' : '' %>" aria-label="Tình trạng mượn">
+  <div class="summary__item"><span class="summary__label">Phiếu chưa trả</span><span class="summary__value"><%= summary.unreturned.length %></span></div>
+  <div class="summary__item"><span class="summary__label">Quá hạn</span><span class="summary__value"><% if (summary.overdue.length) { %><span class="overdue-days"><%= summary.overdue.length %> phiếu</span><% } else { %>Không<% } %></span></div>
+  <div class="summary__item"><span class="summary__label">Phạt tạm tính</span><span class="summary__value"><% if (summary.fine > 0) { %><span class="money money--danger"><%= money(summary.fine) %></span><% } else { %>Không có<% } %></span></div>
+  <div class="summary__item"><span class="summary__label">Trạng thái tài khoản</span><span class="summary__value"><span class="badge <%= reader.trang_thai === 'Hoạt động' ? 'badge--ok' : 'badge--off' %>"><%= reader.trang_thai %></span></span></div>
+</section>
+<% if (reader.yeu_cau_xoa) { %>
+  <div class="alert alert--info">Độc giả này đã gửi yêu cầu xóa tài khoản. Bạn có thể xử lý bằng nút "Xóa".</div>
+<% } %>
+<div class="card">
+  <dl class="detail detail--cols">
+    <dt>Địa chỉ</dt><dd><%= reader.dia_chi || '' %></dd>
+    <dt>Email</dt><dd><%= reader.email || '' %></dd>
+    <dt>Số điện thoại</dt><dd><%= reader.so_dien_thoai %></dd>
+  </dl>
+</div>
+<h2 class="section-title">Lịch sử mượn - trả</h2>
+<% if (loans.length) { %>
+<div class="table-wrap">
+  <table class="table">
+    <caption class="visually-hidden">Lịch sử mượn - trả của <%= reader.ho_ten %></caption>
+    <thead><tr><th scope="col">Phiếu</th><th scope="col">Ngày tạo</th><th scope="col">Ngày mượn</th><th scope="col">Hạn trả</th><th scope="col">Ngày trả</th><th scope="col" class="num">Số cuốn</th><th scope="col">Trạng thái</th><th scope="col" class="num">Tiền phạt</th></tr></thead>
+    <tbody>
+      <% loans.forEach(function (p) { %>
+        <tr class="<%= p.quaHan ? 'row--overdue' : '' %>">
+          <td><a href="/librarian/loans/<%= p.ma_phieu_muon %>">#<%= p.ma_phieu_muon %></a></td>
+          <td><%= fmtDate(p.ngay_tao) %></td>
+          <td><%= p.ngay_muon ? fmtDate(p.ngay_muon) : '' %></td>
+          <td><%= p.han_tra ? fmtDate(p.han_tra) : '' %></td>
+          <td><%= p.ngay_tra_thuc_te ? fmtDate(p.ngay_tra_thuc_te) : '' %></td>
+          <td class="num"><%= p.so_cuon %></td>
+          <td><%- include('../../partials/loan-status', { loan: p }) %></td>
+          <td class="num"><% if (p.quaHan) { %><span class="money money--danger"><%= money(p.tienPhatTamTinh) %></span> <span class="muted">tạm tính</span><% } else if (p.tien_phat) { %><%= money(p.tien_phat) %><% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } else { %><p class="empty">Độc giả chưa có phiếu mượn nào.</p><% } %>
+<%- include('../../partials/footer') %>

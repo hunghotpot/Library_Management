@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> - Thư viện thông minh</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<% const isLibrarian = user && user.role === 'Thủ thư'; const isReader = user && user.role === 'Độc giả'; %>
+<body class="<%= isLibrarian ? 'layout-librarian' : isReader ? 'layout-reader' : 'layout-auth' %>">
+<a class="skip-link" href="#main">Bỏ qua đến nội dung chính</a>
+<% if (isLibrarian) { %>
+  <aside class="sidebar">
+    <div class="sidebar__brand">Thư viện thông minh</div>
+    <nav class="sidebar__nav">
+    <% if (!user.mustChangePassword) { %>
+      <a href="/librarian" class="nav-link <%= currentPath === '/librarian' ? 'is-active' : '' %>">Trang chủ</a>
+      <a href="/librarian/authors" class="nav-link <%= currentPath.indexOf('/librarian/authors') === 0 ? 'is-active' : '' %>">Tác giả</a>
+      <a href="/librarian/categories" class="nav-link <%= currentPath.indexOf('/librarian/categories') === 0 ? 'is-active' : '' %>">Thể loại</a>
+      <a href="/librarian/books" class="nav-link <%= currentPath.indexOf('/librarian/books') === 0 ? 'is-active' : '' %>">Sách</a>
+      <a href="/librarian/loans" class="nav-link <%= currentPath.indexOf('/librarian/loans') === 0 ? 'is-active' : '' %>">Phiếu mượn</a>
+      <a href="/librarian/readers" class="nav-link <%= currentPath.indexOf('/librarian/readers') === 0 ? 'is-active' : '' %>">Độc giả</a>
+    <% } %>
+    </nav>
+    <div class="sidebar__user">
+      <div class="user-name"><%= user.name %></div>
+      <div class="user-meta">Thủ thư · <%= user.code %></div>
+      <a href="/change-password" class="nav-link">Đổi mật khẩu</a>
+      <form method="post" action="/logout">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn--link">Đăng xuất</button>
+      </form>
+    </div>
+  </aside>
+  <main class="content" id="main" tabindex="-1">
+<% } else if (isReader) { %>
+  <header class="topbar">
+    <div class="topbar__brand">Thư viện thông minh</div>
+    <nav class="topbar__nav">
+    <% if (!user.mustChangePassword) { %>
+      <a href="/reader" class="nav-link <%= currentPath === '/reader' ? 'is-active' : '' %>"><%- include('icon', { name: 'home' }) %><span class="nav-label">Trang chủ</span></a>
+      <a href="/reader/books" class="nav-link <%= currentPath.indexOf('/reader/books') === 0 ? 'is-active' : '' %>"><%- include('icon', { name: 'search' }) %><span class="nav-label only-wide">Tra cứu sách</span><span class="nav-label only-narrow">Tra cứu</span></a>
+      <a href="/reader/authors" class="nav-link nav-link--catalog <%= currentPath.indexOf('/reader/authors') === 0 ? 'is-active' : '' %>"><%- include('icon', { name: 'author' }) %><span class="nav-label">Tác giả</span></a>
+      <a href="/reader/categories" class="nav-link nav-link--catalog <%= currentPath.indexOf('/reader/categories') === 0 ? 'is-active' : '' %>"><%- include('icon', { name: 'category' }) %><span class="nav-label">Thể loại</span></a>
+      <a href="/reader/cart" class="nav-link <%= currentPath.indexOf('/reader/cart') === 0 ? 'is-active' : '' %>"><%- include('icon', { name: 'cart' }) %><span class="nav-label">Giỏ sách</span><% if (cartCount) { %> <span class="nav-count"><%= cartCount %></span><% } %></a>
+      <a href="/reader/loans" class="nav-link <%= currentPath.indexOf('/reader/loans') === 0 ? 'is-active' : '' %>"><%- include('icon', { name: 'loans' }) %><span class="nav-label only-wide">Phiếu mượn của tôi</span><span class="nav-label only-narrow">Phiếu mượn</span></a>
+      <a href="/reader/profile" class="nav-link <%= currentPath.indexOf('/reader/profile') === 0 ? 'is-active' : '' %>"><%- include('icon', { name: 'profile' }) %><span class="nav-label only-wide">Thông tin cá nhân</span><span class="nav-label only-narrow">Cá nhân</span></a>
+    <% } %>
+    </nav>
+    <div class="topbar__user">
+      <span class="user-name"><%= user.name %> (<%= user.code %>)</span>
+      <a href="/change-password" class="nav-link"><%- include('icon', { name: 'key' }) %><span class="nav-label">Đổi mật khẩu</span></a>
+      <form method="post" action="/logout" class="inline-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn--link"><%- include('icon', { name: 'logout' }) %><span class="nav-label">Đăng xuất</span></button>
+      </form>
+    </div>
+  </header>
+  <main class="content content--reader" id="main" tabindex="-1">
+<% } else { %>
+  <main class="auth-box" id="main" tabindex="-1">
+<% } %>
+<% if (flash) { %><div class="alert alert--<%= flash.type %>" role="<%= flash.type === 'error' ? 'alert' : 'status' %>"><%= flash.message %></div><% } %>

@@ -1,0 +1,72 @@
+<%- include('../../partials/header') %>
+<div class="page-head">
+  <h1 class="page-title">Thể loại</h1>
+  <button type="button" class="btn btn--primary" data-modal-open="category-dialog"
+          data-action="/librarian/categories" data-title="Thêm thể loại">Thêm thể loại</button>
+</div>
+
+<form method="get" action="/librarian/categories" class="search-bar">
+  <label for="f-q" class="search-bar__label">Tìm thể loại</label>
+  <input type="search" id="f-q" name="q" value="<%= q %>" placeholder="Tên thể loại" autofocus>
+  <button type="submit" class="btn btn--primary">Tìm kiếm</button>
+  <% if (q) { %><a href="/librarian/categories" class="btn">Xóa bộ lọc</a><% } %>
+</form>
+
+<% if (categories.length) { %>
+<div class="table-wrap table-wrap--cards table-wrap--catalog">
+  <table class="table table--cards">
+    <caption class="visually-hidden">Danh sách thể loại</caption>
+    <thead>
+      <tr>
+        <%- include('../../partials/sort-th', { list, key: 'ma_the_loai', label: 'Mã' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'ten_the_loai', label: 'Tên thể loại' }) %>
+        <th scope="col">Mô tả</th>
+        <%- include('../../partials/sort-th', { list, key: 'so_sach', label: 'Số sách', numeric: true }) %>
+        <th scope="col">Thao tác</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% categories.forEach(function (c) { %>
+        <tr>
+          <td data-label="Mã"><%= c.ma_the_loai %></td>
+          <td class="cell-title"><a href="/librarian/categories/<%= c.ma_the_loai %>"><%= c.ten_the_loai %></a></td>
+          <td class="cell-desc" data-label="Mô tả" title="<%= c.mo_ta || '' %>"><%= c.mo_ta || '' %></td>
+          <td class="num" data-label="Số sách"><%= c.so_sach %></td>
+          <td class="actions cell-actions">
+            <button type="button" class="btn btn--small" data-modal-open="category-dialog"
+                    data-action="/librarian/categories/<%= c.ma_the_loai %>" data-title="Sửa thể loại"
+                    data-values="<%= JSON.stringify({ ten_the_loai: c.ten_the_loai, mo_ta: c.mo_ta }) %>" aria-label="Sửa thể loại <%= c.ten_the_loai %>">Sửa</button>
+            <% if (Number(c.so_sach) > 0) { %>
+              <button type="button" class="btn btn--small btn--danger-outline" aria-disabled="true" aria-label="Xóa thể loại <%= c.ten_the_loai %> (chưa thể: còn <%= c.so_sach %> sách)"
+                      aria-describedby="del-<%= c.ma_the_loai %>">Xóa</button>
+              <a class="action-note" id="del-<%= c.ma_the_loai %>" href="/librarian/categories/<%= c.ma_the_loai %>">Còn <%= c.so_sach %> sách</a>
+            <% } else { %>
+            <form method="post" action="/librarian/categories/<%= c.ma_the_loai %>/delete" class="inline-form"
+                  data-confirm-title="Xóa thể loại &quot;<%= c.ten_the_loai %>&quot;?"
+                  data-confirm-action="Xóa thể loại"
+                  data-confirm="Thể loại chưa có sách nào nên có thể xóa.">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="btn btn--small btn--danger-outline" aria-label="Xóa thể loại <%= c.ten_the_loai %>">Xóa</button>
+            </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../../partials/pagination', { list }) %>
+<% } else { %>
+  <div class="empty-state">
+    <% if (q) { %>
+      <p class="empty-state__title">Không tìm thấy thể loại nào cho "<%= q %>".</p>
+      <a href="/librarian/categories" class="btn">Xóa bộ lọc</a>
+    <% } else { %>
+      <p class="empty-state__title">Chưa có thể loại nào.</p>
+      <button type="button" class="btn btn--primary" data-modal-open="category-dialog" data-action="/librarian/categories" data-title="Thêm thể loại">Thêm thể loại</button>
+    <% } %>
+  </div>
+<% } %>
+
+<%- include('../../partials/category-dialog') %>
+<%- include('../../partials/footer') %>

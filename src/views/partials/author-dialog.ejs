@@ -1,0 +1,15 @@
+<dialog id="author-dialog" class="dialog">
+  <form method="post" action="/librarian/authors" class="form dialog__body">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="back" value="<%= typeof back !== 'undefined' ? back : '' %>">
+    <h2 class="dialog__title" data-modal-title>Thêm tác giả</h2>
+    <div class="form__group">
+      <label for="author-ho-ten">Họ tên</label>
+      <input type="text" id="author-ho-ten" name="ho_ten" maxlength="100" required>
+    </div>
+    <div class="form__actions">
+      <button type="submit" class="btn btn--primary">Lưu</button>
+      <button type="button" class="btn" data-modal-close>Quay lại</button>
+    </div>
+  </form>
+</dialog>

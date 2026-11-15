@@ -1,0 +1,70 @@
+<%- include('../../partials/header') %>
+<div class="page-head">
+  <h1 class="page-title">Tác giả</h1>
+  <button type="button" class="btn btn--primary" data-modal-open="author-dialog"
+          data-action="/librarian/authors" data-title="Thêm tác giả">Thêm tác giả</button>
+</div>
+
+<form method="get" action="/librarian/authors" class="search-bar">
+  <label for="f-q" class="search-bar__label">Tìm tác giả</label>
+  <input type="search" id="f-q" name="q" value="<%= q %>" placeholder="Họ tên tác giả" autofocus>
+  <button type="submit" class="btn btn--primary">Tìm kiếm</button>
+  <% if (q) { %><a href="/librarian/authors" class="btn">Xóa bộ lọc</a><% } %>
+</form>
+
+<% if (authors.length) { %>
+<div class="table-wrap table-wrap--cards table-wrap--catalog">
+  <table class="table table--cards">
+    <caption class="visually-hidden">Danh sách tác giả</caption>
+    <thead>
+      <tr>
+        <%- include('../../partials/sort-th', { list, key: 'ma_tac_gia', label: 'Mã' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'ho_ten', label: 'Họ tên' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'so_sach', label: 'Số sách', numeric: true }) %>
+        <th scope="col">Thao tác</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% authors.forEach(function (a) { %>
+        <tr>
+          <td data-label="Mã"><%= a.ma_tac_gia %></td>
+          <td class="cell-title"><a href="/librarian/authors/<%= a.ma_tac_gia %>"><%= a.ho_ten %></a></td>
+          <td class="num" data-label="Số sách"><%= a.so_sach %></td>
+          <td class="actions cell-actions">
+            <button type="button" class="btn btn--small" data-modal-open="author-dialog"
+                    data-action="/librarian/authors/<%= a.ma_tac_gia %>" data-title="Sửa tác giả"
+                    data-values="<%= JSON.stringify({ ho_ten: a.ho_ten }) %>" aria-label="Sửa tác giả <%= a.ho_ten %>">Sửa</button>
+            <% if (Number(a.so_sach) > 0) { %>
+              <button type="button" class="btn btn--small btn--danger-outline" aria-disabled="true" aria-label="Xóa tác giả <%= a.ho_ten %> (chưa thể: còn <%= a.so_sach %> sách)"
+                      aria-describedby="del-<%= a.ma_tac_gia %>">Xóa</button>
+              <a class="action-note" id="del-<%= a.ma_tac_gia %>" href="/librarian/authors/<%= a.ma_tac_gia %>">Còn <%= a.so_sach %> sách</a>
+            <% } else { %>
+            <form method="post" action="/librarian/authors/<%= a.ma_tac_gia %>/delete" class="inline-form"
+                  data-confirm="Tác giả chưa có sách nào nên có thể xóa."
+                  data-confirm-title="Xóa tác giả &quot;<%= a.ho_ten %>&quot;?"
+                  data-confirm-action="Xóa tác giả">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="btn btn--small btn--danger-outline" aria-label="Xóa tác giả <%= a.ho_ten %>">Xóa</button>
+            </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../../partials/pagination', { list }) %>
+<% } else { %>
+  <div class="empty-state">
+    <% if (q) { %>
+      <p class="empty-state__title">Không tìm thấy tác giả nào cho "<%= q %>".</p>
+      <a href="/librarian/authors" class="btn">Xóa bộ lọc</a>
+    <% } else { %>
+      <p class="empty-state__title">Chưa có tác giả nào.</p>
+      <button type="button" class="btn btn--primary" data-modal-open="author-dialog" data-action="/librarian/authors" data-title="Thêm tác giả">Thêm tác giả</button>
+    <% } %>
+  </div>
+<% } %>
+
+<%- include('../../partials/author-dialog') %>
+<%- include('../../partials/footer') %>

@@ -1,0 +1,32 @@
+<%- include('../partials/header') %>
+<p><a href="/reader/books">‹ Tra cứu sách</a></p>
+<h1 class="page-title"><%= book.ten_sach %></h1>
+<% if (borrow.hasOverdue) { %>
+  <div class="alert alert--error" role="alert">
+    Bạn đang có phiếu mượn quá hạn nên chưa thể mượn thêm. <a href="/reader/loans?trang_thai=<%= encodeURIComponent('Quá hạn') %>">Xem phiếu quá hạn</a>
+  </div>
+<% } else if (!inCart && borrow.remaining === 0) { %>
+  <div class="alert alert--info" role="status">Bạn đã đủ hạn mức <%= borrow.max %> cuốn (đang mượn, chờ duyệt và trong giỏ) nên chưa thể thêm sách này.
+    <a href="/reader/loans">Xem phiếu của tôi</a></div>
+<% } %>
+<div class="layout-2col">
+  <div class="layout-2col__main">
+    <div class="card">
+      <dl class="detail">
+        <dt>Tác giả</dt><dd><% if (book.ma_tac_gia) { %><a href="/reader/authors/<%= book.ma_tac_gia %>"><%= book.ten_tac_gia %></a><% } %></dd>
+        <dt>Thể loại</dt><dd><% if (book.ma_the_loai) { %><a href="/reader/categories/<%= book.ma_the_loai %>"><%= book.ten_the_loai %></a><% } %></dd>
+        <dt>ISBN</dt><dd><%= book.isbn || '' %></dd>
+        <dt>Tình trạng</dt><dd><%- include('../partials/stock', { book }) %> <span class="muted">(thư viện có tổng <%= book.tong_so_luong %> cuốn)</span></dd>
+      </dl>
+    </div>
+  </div>
+  <aside class="layout-2col__aside" aria-label="Mượn sách này">
+    <div class="action-bar">
+      <div class="action-bar__buttons">
+        <%- include('../partials/add-to-cart', { inCartFlag: inCart, outOfStock: book.so_luong_con < 1, blocked: borrow.blocked, bookId: book.ma_sach, back: '/reader/books/' + book.ma_sach }) %>
+      </div>
+      <p class="action-bar__next hint">Mỗi đầu sách mượn 1 cuốn; yêu cầu cần thủ thư duyệt, kho chỉ trừ khi được duyệt.</p>
+    </div>
+  </aside>
+</div>
+<%- include('../partials/footer') %>

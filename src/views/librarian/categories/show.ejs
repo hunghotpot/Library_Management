@@ -1,0 +1,52 @@
+<%- include('../../partials/header') %>
+<p><a href="/librarian/categories">‹ Danh sách thể loại</a></p>
+<div class="page-head">
+  <h1 class="page-title"><%= category.ten_the_loai %> <span class="page-title__code">· <%= books.length %> sách</span></h1>
+  <div class="actions">
+    <button type="button" class="btn" data-modal-open="category-dialog" data-action="/librarian/categories/<%= category.ma_the_loai %>" data-title="Sửa thể loại"
+            data-values="<%= JSON.stringify({ ten_the_loai: category.ten_the_loai, mo_ta: category.mo_ta }) %>">Sửa</button>
+    <% if (books.length) { %>
+      <button type="button" class="btn btn--danger-outline" aria-disabled="true" aria-describedby="delete-reason">Xóa</button>
+    <% } else { %>
+      <form method="post" action="/librarian/categories/<%= category.ma_the_loai %>/delete" class="inline-form"
+            data-confirm="Thể loại chưa có sách nào nên có thể xóa."
+            data-confirm-title="Xóa thể loại &quot;<%= category.ten_the_loai %>&quot;?"
+            data-confirm-action="Xóa thể loại">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn--danger-outline">Xóa</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<% if (books.length) { %>
+  <p class="hint hint--warn hint--tight" id="delete-reason" role="status">Chưa thể xóa: còn <%= books.length %> sách thuộc thể loại này. Chuyển các sách bên dưới sang thể loại khác hoặc xóa chúng trước.</p>
+<% } %>
+<div class="card">
+  <dl class="detail detail--cols">
+    <dt>Mã thể loại</dt><dd><%= category.ma_the_loai %></dd>
+    <dt>Số sách</dt><dd><%= books.length %></dd>
+    <dt>Mô tả</dt><dd class="detail__wide"><%= category.mo_ta || '' %></dd>
+  </dl>
+</div>
+<h2 class="section-title">Sách thuộc thể loại</h2>
+<% if (books.length) { %>
+<div class="table-wrap">
+  <table class="table">
+    <caption class="visually-hidden">Sách thuộc thể loại <%= category.ten_the_loai %></caption>
+    <thead><tr><th scope="col">Mã</th><th scope="col">Tên sách</th><th scope="col">Tác giả</th><th scope="col" class="num">Còn / Tổng</th><th scope="col">Tình trạng</th></tr></thead>
+    <tbody>
+      <% books.forEach(function (b) { %>
+        <tr class="<%= b.trang_thai === 'Ngừng lưu hành' ? 'is-muted' : '' %>">
+          <td><%= b.ma_sach %></td>
+          <td><a href="/librarian/books/<%= b.ma_sach %>"><%= b.ten_sach %></a></td>
+          <td><%= b.ten_tac_gia || '' %></td>
+          <td class="num"><strong><%= b.so_luong_con %></strong> / <%= b.tong_so_luong %></td>
+          <td><% if (b.trang_thai === 'Ngừng lưu hành') { %><span class="badge badge--off">Ngừng lưu hành</span><% } else if (b.so_luong_con < 1) { %><span class="badge badge--warn">Hết sách</span><% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } else { %><p class="empty">Thể loại chưa có sách nào.</p><% } %>
+<%- include('../../partials/category-dialog', { back: '/librarian/categories/' + category.ma_the_loai }) %>
+<%- include('../../partials/footer') %>

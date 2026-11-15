@@ -1,0 +1,4 @@
+<% const active = list.sort === key; const nextDir = active && list.dir === 'asc' ? 'desc' : 'asc'; %>
+<th scope="col" <% if (active) { %>aria-sort="<%= list.dir === 'asc' ? 'ascending' : 'descending' %>"<% } %> <%- (typeof numeric !== 'undefined' && numeric) ? 'class="num"' : '' %>>
+  <a class="sort-link <%= active ? 'is-active' : '' %>" href="<%= list.url({ sort: key, dir: nextDir, page: 1 }) %>"><%= label %><% if (active) { %><span aria-hidden="true"><%= list.dir === 'asc' ? ' ▲' : ' ▼' %></span><% } %></a>
+</th>

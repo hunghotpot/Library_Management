@@ -1,0 +1,90 @@
+<%- include('../../partials/header') %>
+<div class="page-head">
+  <h1 class="page-title">Sách</h1>
+  <a href="/librarian/books/new" class="btn btn--primary">Thêm sách</a>
+</div>
+
+<% const advancedOpen = !!(filters.ma || filters.isbn || filters.trang_thai); const anyFilter = !!(filters.ten || filters.tac_gia || filters.the_loai || advancedOpen); %>
+<form method="get" action="/librarian/books" class="card books-search">
+  <div class="search-grid">
+    <div class="form__group"><label for="f-ten">Tên sách</label>
+      <input type="search" id="f-ten" name="ten" value="<%= filters.ten %>" autofocus></div>
+    <div class="form__group"><label for="f-tac-gia">Tác giả</label>
+      <input type="text" id="f-tac-gia" name="tac_gia" value="<%= filters.tac_gia %>"></div>
+    <div class="form__group"><label for="f-the-loai">Thể loại</label>
+      <select id="f-the-loai" name="the_loai">
+        <option value="">Tất cả</option>
+        <% categories.forEach(function (c) { %>
+          <option value="<%= c.ma_the_loai %>" <%= String(c.ma_the_loai) === filters.the_loai ? 'selected' : '' %>><%= c.ten_the_loai %></option>
+        <% }) %>
+      </select></div>
+    <div class="search-grid__actions books-search__actions">
+      <button type="submit" class="btn btn--primary">Tìm kiếm</button>
+      <% if (anyFilter) { %><a href="/librarian/books" class="btn">Xóa bộ lọc</a><% } %>
+    </div>
+  </div>
+  <details class="filters filters--inline" <%- advancedOpen ? 'open' : '' %>>
+    <summary>Bộ lọc khác (mã sách, ISBN, trạng thái)</summary>
+    <div class="search-grid">
+      <div class="form__group"><label for="f-ma">Mã sách</label>
+        <input type="text" id="f-ma" name="ma" value="<%= filters.ma %>" inputmode="numeric"></div>
+      <div class="form__group"><label for="f-isbn">ISBN</label>
+        <input type="text" id="f-isbn" name="isbn" value="<%= filters.isbn %>"></div>
+      <div class="form__group"><label for="f-trang-thai">Trạng thái</label>
+        <select id="f-trang-thai" name="trang_thai">
+          <option value="">Tất cả</option>
+          <option value="Đang lưu hành" <%= filters.trang_thai === 'Đang lưu hành' ? 'selected' : '' %>>Đang lưu hành</option>
+          <option value="Ngừng lưu hành" <%= filters.trang_thai === 'Ngừng lưu hành' ? 'selected' : '' %>>Ngừng lưu hành</option>
+        </select></div>
+    </div>
+  </details>
+</form>
+
+<% if (books.length) { %>
+<div class="table-wrap">
+  <table class="table">
+    <caption class="visually-hidden">Danh sách sách</caption>
+    <thead>
+      <tr>
+        <%- include('../../partials/sort-th', { list, key: 'ma_sach', label: 'Mã' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'ten_sach', label: 'Tên sách' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'tac_gia', label: 'Tác giả' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'the_loai', label: 'Thể loại' }) %>
+        <th scope="col" class="col-isbn">ISBN</th>
+        <%- include('../../partials/sort-th', { list, key: 'so_luong_con', label: 'Còn / Tổng' }) %>
+        <th scope="col">Tình trạng</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% books.forEach(function (b) { %>
+        <tr class="<%= b.trang_thai === 'Ngừng lưu hành' ? 'is-muted' : '' %>">
+          <td><%= b.ma_sach %></td>
+          <td><a href="/librarian/books/<%= b.ma_sach %>"><%= b.ten_sach %></a></td>
+          <td><%= b.ten_tac_gia || '' %></td>
+          <td><%= b.ten_the_loai || '' %></td>
+          <td class="col-isbn muted"><%= b.isbn || '' %></td>
+          <td class="num"><strong><%= b.so_luong_con %></strong> / <%= b.tong_so_luong %></td>
+          <td>
+            <% if (b.trang_thai === 'Ngừng lưu hành') { %><span class="badge badge--off">Ngừng lưu hành</span>
+            <% } else if (b.so_luong_con < 1) { %><span class="badge badge--warn">Hết sách</span><% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>
+<% if (!books.length) { %>
+  <div class="empty-state">
+    <% if (anyFilter) { %>
+      <p class="empty-state__title">Không có sách khớp bộ lọc<%= filters.ten ? ' "' + filters.ten + '"' : '' %>.</p>
+      <a href="/librarian/books" class="btn">Xóa bộ lọc</a>
+    <% } else { %>
+      <p class="empty-state__title">Chưa có sách nào.</p>
+      <a href="/librarian/books/new" class="btn btn--primary">Thêm sách</a>
+    <% } %>
+  </div>
+<% } else { %>
+<%- include('../../partials/pagination', { list }) %>
+<% } %>
+<%- include('../../partials/footer') %>

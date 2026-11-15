@@ -1,0 +1,51 @@
+<%- include('../../partials/header') %>
+<p><a href="/librarian/books">‹ Danh sách sách</a></p>
+<div class="page-head">
+  <h1 class="page-title"><%= book.ten_sach %></h1>
+  <div class="actions">
+    <a href="/librarian/books/<%= book.ma_sach %>/edit" class="btn">Sửa</a>
+    <% if (book.trang_thai === 'Đang lưu hành') { %>
+    <form method="post" action="/librarian/books/<%= book.ma_sach %>/delete" class="inline-form"
+          data-confirm="Sách chỉ được ẩn khỏi danh mục, không mất dữ liệu."
+          data-confirm-title="Xóa sách &quot;<%= book.ten_sach %>&quot;?"
+          data-confirm-action="Xóa sách"
+          data-confirm-highlight="Sách chuyển sang Ngừng lưu hành (xóa mềm) và vẫn nằm trong lịch sử phiếu mượn."
+          data-confirm-highlight-tone="info">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn--danger-outline">Xóa</button>
+    </form>
+    <% } %>
+  </div>
+</div>
+<div class="card">
+  <dl class="detail detail--cols">
+    <dt>Mã sách</dt><dd><%= book.ma_sach %></dd>
+    <dt>Tác giả</dt><dd><%= book.ten_tac_gia || '' %></dd>
+    <dt>Thể loại</dt><dd><%= book.ten_the_loai || '' %></dd>
+    <dt>ISBN</dt><dd><%= book.isbn || '' %></dd>
+    <dt>Trạng thái</dt><dd><span class="badge <%= book.trang_thai === 'Đang lưu hành' ? 'badge--ok' : 'badge--off' %>"><%= book.trang_thai %></span></dd>
+    <dt>Tổng số sách</dt><dd><%= book.tong_so_luong %></dd>
+    <dt>Còn trong thư viện</dt><dd><%= book.so_luong_con %><% if (book.so_luong_con < 1) { %> <span class="badge badge--warn">Hết sách</span><% } %></dd>
+    <dt>Đang được mượn</dt><dd><%= borrowed %></dd>
+  </dl>
+</div>
+<h2 class="section-title">Phiếu mượn chưa trả chứa sách này</h2>
+<% if (loans.length) { %>
+<div class="table-wrap">
+  <table class="table">
+    <caption class="visually-hidden">Phiếu mượn chưa trả chứa sách này</caption>
+    <thead><tr><th scope="col">Phiếu</th><th scope="col">Độc giả</th><th scope="col">Trạng thái</th><th scope="col">Hạn trả</th></tr></thead>
+    <tbody>
+      <% loans.forEach(function (p) { %>
+        <tr class="<%= p.quaHan ? 'row--overdue' : '' %>">
+          <td><a href="/librarian/loans/<%= p.ma_phieu_muon %>">#<%= p.ma_phieu_muon %></a></td>
+          <td><a href="/librarian/readers/<%= p.ma_doc_gia %>"><%= p.ho_ten %> (<%= p.ma_doc_gia %>)</a></td>
+          <td><%- include('../../partials/loan-status', { loan: p }) %></td>
+          <td><%= p.han_tra ? fmtDate(p.han_tra) : '—' %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } else { %><p class="empty">Không có phiếu mượn chưa trả nào.</p><% } %>
+<%- include('../../partials/footer') %>

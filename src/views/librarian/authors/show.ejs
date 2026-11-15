@@ -1,0 +1,51 @@
+<%- include('../../partials/header') %>
+<p><a href="/librarian/authors">‹ Danh sách tác giả</a></p>
+<div class="page-head">
+  <h1 class="page-title"><%= author.ho_ten %> <span class="page-title__code">· <%= books.length %> sách</span></h1>
+  <div class="actions">
+    <button type="button" class="btn" data-modal-open="author-dialog" data-action="/librarian/authors/<%= author.ma_tac_gia %>" data-title="Sửa tác giả"
+            data-values="<%= JSON.stringify({ ho_ten: author.ho_ten }) %>">Sửa</button>
+    <% if (books.length) { %>
+      <button type="button" class="btn btn--danger-outline" aria-disabled="true" aria-describedby="delete-reason">Xóa</button>
+    <% } else { %>
+      <form method="post" action="/librarian/authors/<%= author.ma_tac_gia %>/delete" class="inline-form"
+            data-confirm="Tác giả chưa có sách nào nên có thể xóa."
+            data-confirm-title="Xóa tác giả &quot;<%= author.ho_ten %>&quot;?"
+            data-confirm-action="Xóa tác giả">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn--danger-outline">Xóa</button>
+      </form>
+    <% } %>
+  </div>
+</div>
+<% if (books.length) { %>
+  <p class="hint hint--warn hint--tight" id="delete-reason" role="status">Chưa thể xóa: còn <%= books.length %> sách gắn với tác giả này. Chuyển các sách bên dưới sang tác giả khác hoặc xóa chúng trước.</p>
+<% } %>
+<div class="card">
+  <dl class="detail detail--cols">
+    <dt>Mã tác giả</dt><dd><%= author.ma_tac_gia %></dd>
+    <dt>Số sách</dt><dd><%= books.length %></dd>
+  </dl>
+</div>
+<h2 class="section-title">Sách của tác giả</h2>
+<% if (books.length) { %>
+<div class="table-wrap">
+  <table class="table">
+    <caption class="visually-hidden">Sách của <%= author.ho_ten %></caption>
+    <thead><tr><th scope="col">Mã</th><th scope="col">Tên sách</th><th scope="col" class="col-isbn">ISBN</th><th scope="col" class="num">Còn / Tổng</th><th scope="col">Tình trạng</th></tr></thead>
+    <tbody>
+      <% books.forEach(function (b) { %>
+        <tr class="<%= b.trang_thai === 'Ngừng lưu hành' ? 'is-muted' : '' %>">
+          <td><%= b.ma_sach %></td>
+          <td><a href="/librarian/books/<%= b.ma_sach %>"><%= b.ten_sach %></a></td>
+          <td class="col-isbn muted"><%= b.isbn || '' %></td>
+          <td class="num"><strong><%= b.so_luong_con %></strong> / <%= b.tong_so_luong %></td>
+          <td><% if (b.trang_thai === 'Ngừng lưu hành') { %><span class="badge badge--off">Ngừng lưu hành</span><% } else if (b.so_luong_con < 1) { %><span class="badge badge--warn">Hết sách</span><% } %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } else { %><p class="empty">Tác giả chưa có sách nào.</p><% } %>
+<%- include('../../partials/author-dialog', { back: '/librarian/authors/' + author.ma_tac_gia }) %>
+<%- include('../../partials/footer') %>

@@ -1,0 +1,74 @@
+<%- include('../../partials/header') %>
+<div class="page-head">
+  <h1 class="page-title">Độc giả</h1>
+  <a href="/librarian/readers/new" class="btn btn--primary">Thêm độc giả</a>
+</div>
+
+<%
+  const queue = [
+    { label: 'Tất cả', tt: '', xoa: '', count: totalReaders },
+    { label: 'Hoạt động', tt: 'Hoạt động', xoa: '' },
+    { label: 'Ngừng hoạt động', tt: 'Ngừng hoạt động', xoa: '' },
+    { label: 'Có yêu cầu xóa', tt: '', xoa: '1', count: pendingDelete, alert: true },
+  ];
+  const isActive = function (c) { return c.xoa ? filters.yeu_cau_xoa === '1' : (!filters.yeu_cau_xoa && filters.trang_thai === c.tt); };
+%>
+<nav class="chips" aria-label="Lọc độc giả">
+  <% queue.forEach(function (c) { %>
+    <a class="chip <%= isActive(c) ? 'is-active' : '' %> <%= c.alert && c.count > 0 ? 'chip--alert' : '' %>"
+       href="<%= list.url({ trang_thai: c.tt, yeu_cau_xoa: c.xoa, page: 1 }) %>" <%- isActive(c) ? 'aria-current="true"' : '' %>>
+      <%= c.label %><% if (c.count !== undefined) { %> <span class="chip__count"><%= c.count %></span><% } %></a>
+  <% }) %>
+</nav>
+<form method="get" action="/librarian/readers" class="search-bar">
+  <input type="hidden" name="trang_thai" value="<%= filters.trang_thai %>">
+  <input type="hidden" name="yeu_cau_xoa" value="<%= filters.yeu_cau_xoa %>">
+  <label for="f-q" class="search-bar__label">Tìm độc giả</label>
+  <input type="search" id="f-q" name="q" value="<%= filters.q %>" placeholder="Mã hoặc họ tên" autofocus>
+  <button type="submit" class="btn btn--primary">Tìm kiếm</button>
+  <% if (filters.q || filters.trang_thai || filters.yeu_cau_xoa) { %><a href="/librarian/readers" class="btn">Xóa bộ lọc</a><% } %>
+</form>
+
+<% if (readers.length) { %>
+<div class="table-wrap">
+  <table class="table">
+    <caption class="visually-hidden">Danh sách độc giả</caption>
+    <thead>
+      <tr>
+        <%- include('../../partials/sort-th', { list, key: 'ma_doc_gia', label: 'Mã độc giả' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'ho_ten', label: 'Họ tên' }) %>
+        <th scope="col">Email</th>
+        <%- include('../../partials/sort-th', { list, key: 'so_dien_thoai', label: 'Số điện thoại' }) %>
+        <%- include('../../partials/sort-th', { list, key: 'trang_thai', label: 'Trạng thái' }) %>
+      </tr>
+    </thead>
+    <tbody>
+      <% readers.forEach(function (r) { %>
+        <tr class="<%= r.trang_thai === 'Ngừng hoạt động' ? 'is-muted' : '' %>">
+          <td><a href="/librarian/readers/<%= r.ma_doc_gia %>"><%= r.ma_doc_gia %></a></td>
+          <td><%= r.ho_ten %> <% if (r.yeu_cau_xoa) { %><span class="badge badge--warn">Yêu cầu xóa</span><% } %></td>
+          <td><%= r.email || '' %></td>
+          <td><%= r.so_dien_thoai %></td>
+          <td>
+            <span class="badge <%= r.trang_thai === 'Hoạt động' ? 'badge--ok' : 'badge--off' %>"><%= r.trang_thai %></span>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } %>
+<% if (!readers.length) { %>
+  <div class="empty-state">
+    <% if (filters.q || filters.trang_thai || filters.yeu_cau_xoa) { %>
+      <p class="empty-state__title">Không có độc giả khớp bộ lọc<%= filters.q ? ' "' + filters.q + '"' : '' %>.</p>
+      <a href="/librarian/readers" class="btn">Xóa bộ lọc</a>
+    <% } else { %>
+      <p class="empty-state__title">Chưa có độc giả nào.</p>
+      <a href="/librarian/readers/new" class="btn btn--primary">Thêm độc giả</a>
+    <% } %>
+  </div>
+<% } else { %>
+<%- include('../../partials/pagination', { list }) %>
+<% } %>
+<%- include('../../partials/footer') %>

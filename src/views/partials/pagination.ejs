@@ -1,0 +1,13 @@
+<% if (list.total === 0) { %>
+  <p class="empty">Không có dữ liệu phù hợp.</p>
+<% } else { %>
+  <div class="pagination">
+    <span class="pagination__info">Tổng <%= list.total %> mục<%= list.totalPages > 1 ? ' · Trang ' + list.page + '/' + list.totalPages : '' %></span>
+    <% if (list.totalPages > 1) { %>
+      <nav class="pagination__nav" aria-label="Phân trang">
+        <% if (list.page > 1) { %><a class="btn" href="<%= list.url({ page: list.page - 1 }) %>">‹ Trước</a><% } %>
+        <% if (list.page < list.totalPages) { %><a class="btn" href="<%= list.url({ page: list.page + 1 }) %>">Sau ›</a><% } %>
+      </nav>
+    <% } %>
+  </div>
+<% } %>

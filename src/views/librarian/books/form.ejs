@@ -1,0 +1,70 @@
+<%- include('../../partials/header') %>
+<div class="page-narrow">
+<%
+  // Gán thông báo lỗi về từng ô theo đầu câu (BookService trả danh sách chuỗi)
+  const fieldErr = {}; const general = [];
+  errors.forEach(function (e) {
+    const k = /tên sách/i.test(e) ? 'ten_sach' : /tác giả/i.test(e) ? 'ma_tac_gia' : /thể loại/i.test(e) ? 'ma_the_loai' : /^ISBN/.test(e) ? 'isbn' : /^Tổng số lượng/.test(e) ? 'tong_so_luong' : null;
+    if (k && !fieldErr[k]) fieldErr[k] = e; else general.push(e);
+  });
+  const bad = function (k) { return fieldErr[k] ? 'aria-invalid="true" aria-describedby="err-' + k + '"' : ''; };
+%>
+<p><a href="<%= book ? '/librarian/books/' + book.ma_sach : '/librarian/books' %>">‹ <%= book ? 'Quay lại sách này' : 'Danh sách sách' %></a></p>
+<h1 class="page-title"><%= heading %></h1>
+<div class="card form-card">
+  <% if (errors.length) { %>
+    <div class="alert alert--error" role="alert" tabindex="-1" data-focus-on-load>Chưa lưu được. Vui lòng sửa <%= errors.length %> mục<%= Object.keys(fieldErr).length ? ' bên dưới' : '' %>.
+      <% if (general.length) { %><ul><% general.forEach(function (e) { %><li><%= e %></li><% }) %></ul><% } %></div>
+  <% } %>
+  <% if (!authors.length || !categories.length) { %>
+    <div class="alert alert--info">Cần nhập tác giả và thể loại trước khi thêm sách.</div>
+  <% } %>
+  <p class="form-note"><span class="req" aria-hidden="true">*</span> Trường bắt buộc</p>
+  <form method="post" action="<%= action %>" class="form form--grid" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form__group form__group--wide">
+      <label for="ten_sach">Tên sách <span class="req" aria-hidden="true">*</span></label>
+      <input type="text" id="ten_sach" name="ten_sach" maxlength="255" required autocomplete="off" value="<%= values.ten_sach || '' %>" <%- bad('ten_sach') %>>
+      <% if (fieldErr.ten_sach) { %><span class="field-error" id="err-ten_sach"><%= fieldErr.ten_sach %></span><% } %>
+    </div>
+    <div class="form__group">
+      <label for="ma_tac_gia">Tác giả <span class="req" aria-hidden="true">*</span></label>
+      <select id="ma_tac_gia" name="ma_tac_gia" required <%- bad('ma_tac_gia') %>>
+        <option value="">-- Chọn tác giả --</option>
+        <% authors.forEach(function (a) { %>
+          <option value="<%= a.ma_tac_gia %>" <%= String(a.ma_tac_gia) === String(values.ma_tac_gia) ? 'selected' : '' %>><%= a.ho_ten %></option>
+        <% }) %>
+      </select>
+      <% if (fieldErr.ma_tac_gia) { %><span class="field-error" id="err-ma_tac_gia"><%= fieldErr.ma_tac_gia %></span><% } %>
+    </div>
+    <div class="form__group">
+      <label for="ma_the_loai">Thể loại <span class="req" aria-hidden="true">*</span></label>
+      <select id="ma_the_loai" name="ma_the_loai" required <%- bad('ma_the_loai') %>>
+        <option value="">-- Chọn thể loại --</option>
+        <% categories.forEach(function (c) { %>
+          <option value="<%= c.ma_the_loai %>" <%= String(c.ma_the_loai) === String(values.ma_the_loai) ? 'selected' : '' %>><%= c.ten_the_loai %></option>
+        <% }) %>
+      </select>
+      <% if (fieldErr.ma_the_loai) { %><span class="field-error" id="err-ma_the_loai"><%= fieldErr.ma_the_loai %></span><% } %>
+    </div>
+    <div class="form__group">
+      <label for="isbn">ISBN</label>
+      <input type="text" id="isbn" name="isbn" maxlength="20" autocomplete="off" aria-describedby="hint-isbn<%= fieldErr.isbn ? ' err-isbn' : '' %>" value="<%= values.isbn || '' %>" <%- fieldErr.isbn ? 'aria-invalid="true"' : '' %>>
+      <span class="hint" id="hint-isbn">Chữ số, dấu gạch ngang hoặc X (tối đa 20 ký tự).</span>
+      <% if (fieldErr.isbn) { %><span class="field-error" id="err-isbn"><%= fieldErr.isbn %></span><% } %>
+    </div>
+    <div class="form__group">
+      <label for="tong_so_luong">Tổng số lượng <span class="req" aria-hidden="true">*</span></label>
+      <input type="number" id="tong_so_luong" name="tong_so_luong" min="0" max="100000" step="1" required value="<%= values.tong_so_luong === undefined ? '' : values.tong_so_luong %>"
+             aria-describedby="<%= book ? 'hint-tong ' : '' %><%= fieldErr.tong_so_luong ? 'err-tong_so_luong' : '' %>" <%- fieldErr.tong_so_luong ? 'aria-invalid="true"' : '' %>>
+      <% if (book) { %><span class="hint" id="hint-tong">Đang được mượn: <%= book.tong_so_luong - book.so_luong_con %> cuốn. Tổng số lượng mới không được nhỏ hơn số này.</span><% } %>
+      <% if (fieldErr.tong_so_luong) { %><span class="field-error" id="err-tong_so_luong"><%= fieldErr.tong_so_luong %></span><% } %>
+    </div>
+    <div class="form__actions">
+      <button type="submit" class="btn btn--primary">Lưu</button>
+      <a href="<%= book ? '/librarian/books/' + book.ma_sach : '/librarian/books' %>" class="btn">Hủy</a>
+    </div>
+  </form>
+</div>
+</div>
+<%- include('../../partials/footer') %>

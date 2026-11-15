@@ -1,0 +1,49 @@
+<%- include('../../partials/header') %>
+<div class="page-narrow">
+<p><a href="/librarian/loans">‹ Danh sách phiếu mượn</a></p>
+<h1 class="page-title">Lập phiếu mượn trực tiếp</h1>
+<div class="card form-card">
+  <% if (errors.length) { %>
+    <div class="alert alert--error" role="alert"><ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div>
+  <% } %>
+  <form method="post" action="/librarian/loans" class="form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="form__group">
+      <label for="ma_doc_gia">Mã độc giả</label>
+      <input type="text" id="ma_doc_gia" name="ma_doc_gia" maxlength="20" required value="<%= values.ma_doc_gia %>"
+             autocomplete="off" aria-describedby="reader-status" data-reader-lookup <%- values.ma_doc_gia ? '' : 'autofocus' %>>
+      <p class="hint reader-status" id="reader-status" role="status" aria-live="polite" data-reader-status></p>
+    </div>
+
+    <div class="book-picker" data-book-picker data-max="<%= maxBooks %>">
+      <div class="form__group">
+        <label for="book-search">Tìm sách (tên, mã sách hoặc ISBN)</label>
+        <input type="search" id="book-search" autocomplete="off" placeholder="Gõ để tìm sách đang lưu hành" <%- values.ma_doc_gia ? 'autofocus' : '' %>>
+      </div>
+      <ul class="book-picker__results" id="book-results" aria-label="Kết quả tìm sách" hidden></ul>
+      <p class="hint hint--error" data-lock-reason="search" hidden></p>
+      <p class="hint book-picker__message" role="status" data-picker-message></p>
+
+      <h2 class="section-title">Sách đã chọn (<span data-picker-count><%= chosen.length %></span>/<%= maxBooks %>)</h2>
+      <ul class="book-picker__chosen" data-picker-chosen>
+        <% chosen.forEach(function (b) { %>
+          <li class="book-picker__item">
+            <input type="hidden" name="ma_sach" value="<%= b.ma_sach %>">
+            <span class="book-picker__title"><%= b.ten_sach %></span>
+            <button type="button" class="btn btn--small btn--danger-outline" data-picker-remove aria-label="Bỏ <%= b.ten_sach %>">Bỏ</button>
+          </li>
+        <% }) %>
+      </ul>
+      <p class="empty" data-picker-empty <%= chosen.length ? 'hidden' : '' %>>Chưa chọn sách nào.</p>
+      <p class="hint">Phiếu được lập ở trạng thái Đang mượn ngay và kho bị trừ ngay. Mỗi đầu sách 1 cuốn; tối đa <%= maxBooks %> cuốn, tính cả sách độc giả đang mượn hoặc chờ duyệt.</p>
+    </div>
+
+    <div class="form__actions">
+      <button type="submit" class="btn btn--primary" data-submit-guard aria-describedby="submit-reason">Lập phiếu</button>
+      <a href="/librarian/loans" class="btn">Hủy</a>
+    </div>
+    <p class="hint" id="submit-reason" data-lock-reason="submit" role="status" tabindex="-1" hidden></p>
+  </form>
+</div>
+</div>
+<%- include('../../partials/footer') %>

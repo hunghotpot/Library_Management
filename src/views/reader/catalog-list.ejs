@@ -1,0 +1,45 @@
+<%- include('../partials/header') %>
+<% const isAuthors = kind === 'authors'; const base = '/reader/' + kind; %>
+<h1 class="page-title"><%= title %></h1>
+<form method="get" action="<%= base %>" class="search-bar">
+  <input type="search" name="q" value="<%= q %>" placeholder="<%= isAuthors ? 'Tìm theo họ tên tác giả' : 'Tìm theo tên thể loại' %>" aria-label="Tìm kiếm">
+  <button type="submit" class="btn">Tìm kiếm</button>
+  <% if (q) { %><a href="<%= base %>" class="btn">Xóa bộ lọc</a><% } %>
+</form>
+<nav class="sort-chips" aria-label="Sắp xếp danh sách">
+  <span class="sort-chips__label">Sắp xếp:</span>
+  <% [{ key: isAuthors ? 'ho_ten' : 'ten_the_loai', label: 'Tên' }, { key: 'so_sach', label: 'Số sách' }].forEach(function (o) { %>
+    <a class="chip chip--small <%= list.sort === o.key ? 'is-active' : '' %>" href="<%= list.url({ sort: o.key, dir: o.key === 'so_sach' ? 'desc' : 'asc', page: 1 }) %>"
+       <%- list.sort === o.key ? 'aria-current="true"' : '' %>><%= o.label %></a>
+  <% }) %>
+</nav>
+<% if (items.length) { %>
+<div class="table-wrap table-wrap--cards <%= isAuthors ? 'table-wrap--narrow' : '' %>" role="region" aria-label="<%= title %>" tabindex="0">
+  <table class="table table--cards">
+    <caption class="visually-hidden"><%= title %></caption>
+    <thead>
+      <tr>
+        <%- include('../partials/sort-th', { list, key: isAuthors ? 'ho_ten' : 'ten_the_loai', label: isAuthors ? 'Tác giả' : 'Thể loại' }) %>
+        <% if (!isAuthors) { %><th scope="col">Mô tả</th><% } %>
+        <%- include('../partials/sort-th', { list, key: 'so_sach', label: 'Số sách' }) %>
+      </tr>
+    </thead>
+    <tbody>
+      <% items.forEach(function (it) { %>
+        <tr>
+          <td class="cell-title"><a class="card-link" href="<%= base %>/<%= it.id %>"><%= it.name %></a></td>
+          <% if (!isAuthors) { %><td data-label="Mô tả"><%= it.description %></td><% } %>
+          <td data-label="Số sách"><%= it.so_sach %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } else { %>
+  <div class="empty-state">
+    <p class="empty-state__title"><%= q ? 'Không tìm thấy kết quả cho "' + q + '"' : 'Chưa có dữ liệu' %></p>
+    <% if (q) { %><a href="<%= base %>" class="btn">Xóa bộ lọc</a><% } %>
+  </div>
+<% } %>
+<%- include('../partials/pagination', { list }) %>
+<%- include('../partials/footer') %>

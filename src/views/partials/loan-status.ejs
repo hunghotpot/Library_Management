@@ -1,0 +1,3 @@
+<% const s = loan.trang_thai;
+   const cls = { 'Chờ duyệt': 'badge--warn', 'Đang mượn': 'badge--info', 'Chờ xác nhận trả': 'badge--warn', 'Đã trả': 'badge--ok', 'Từ chối': 'badge--off', 'Đã hủy': 'badge--off' }[s] || ''; %>
+<span class="badge <%= cls %>"><%= s %></span><% if (loan.quaHan) { %> <span class="badge badge--danger-solid">Quá hạn <%= loan.soNgayTre %> ngày</span><% } %>

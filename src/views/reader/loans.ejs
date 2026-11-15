@@ -1,0 +1,116 @@
+<%- include('../partials/header') %>
+<h1 class="page-title">Phiếu mượn của tôi</h1>
+<%
+  const by = summary.byStatus;
+  const n = function (st, k) { return by[st] ? by[st][k] : 0; };
+  const chipList = [
+    { label: 'Tất cả', value: '', count: summary.tat_ca, always: true },
+    { label: 'Đang mượn', value: 'Đang mượn', count: n('Đang mượn', 'phieu') },
+    { label: 'Chờ duyệt', value: 'Chờ duyệt', count: n('Chờ duyệt', 'phieu') },
+    { label: 'Quá hạn', value: 'Quá hạn', count: summary.qua_han, alert: true },
+    { label: 'Chờ xác nhận trả', value: 'Chờ xác nhận trả', count: n('Chờ xác nhận trả', 'phieu') },
+    { label: 'Đã trả', value: 'Đã trả', count: n('Đã trả', 'phieu') },
+    { label: 'Từ chối', value: 'Từ chối', count: n('Từ chối', 'phieu') },
+    { label: 'Đã hủy', value: 'Đã hủy', count: n('Đã hủy', 'phieu') },
+  ].filter(function (c) { return c.always || c.count > 0 || filters.trang_thai === c.value; });
+  const canFilter = summary.tat_ca > 1 || !!filters.trang_thai;
+  const giu = n('Đang mượn', 'cuon') + n('Chờ xác nhận trả', 'cuon');
+%>
+<p class="summary-line">Đang mượn <strong><%= giu %></strong> cuốn · chờ duyệt <strong><%= n('Chờ duyệt', 'cuon') %></strong> cuốn ·
+  quá hạn <strong class="<%= summary.qua_han ? 'overdue-days' : '' %>"><%= summary.qua_han %></strong> phiếu</p>
+<% if (summary.qua_han > 0) { %>
+  <div class="alert alert--error" role="alert">
+    <strong>Bạn có <%= summary.qua_han %> phiếu quá hạn.</strong> Mang sách đến thư viện để thủ thư xác nhận trả; tiền phạt được ghi nhận và thu tại quầy. Trong lúc này bạn chưa thể mượn thêm.
+    <% if (filters.trang_thai !== 'Quá hạn') { %><a href="<%= list.url({ trang_thai: 'Quá hạn', page: 1 }) %>">Chỉ xem phiếu quá hạn</a><% } %>
+  </div>
+<% } %>
+<% if (canFilter) { %>
+<nav class="chips" aria-label="Lọc phiếu theo trạng thái">
+  <% chipList.forEach(function (c) { %>
+    <a class="chip <%= filters.trang_thai === c.value ? 'is-active' : '' %> <%= c.alert && c.count > 0 ? 'chip--alert' : '' %>"
+       href="<%= list.url({ trang_thai: c.value, page: 1 }) %>"
+       <%- filters.trang_thai === c.value ? 'aria-current="true"' : '' %>><%= c.label %> <span class="chip__count"><%= c.count %></span></a>
+  <% }) %>
+</nav>
+<nav class="sort-chips" aria-label="Sắp xếp danh sách">
+  <span class="sort-chips__label">Sắp xếp:</span>
+  <% [{ key: 'ma_phieu_muon', dir: 'desc', label: 'Mới nhất' }, { key: 'han_tra', dir: 'asc', label: 'Hạn trả gần nhất' }].forEach(function (o) { %>
+    <a class="chip chip--small <%= list.sort === o.key && list.dir === o.dir ? 'is-active' : '' %>"
+       href="<%= list.url({ sort: o.key, dir: o.dir, page: 1 }) %>"
+       <%- list.sort === o.key && list.dir === o.dir ? 'aria-current="true"' : '' %>><%= o.label %></a>
+  <% }) %>
+</nav>
+<% } %>
+
+<% if (loans.length) { %>
+<div class="table-wrap table-wrap--cards" role="region" aria-label="Danh sách phiếu mượn của tôi" tabindex="0">
+  <table class="table table--cards">
+    <caption class="visually-hidden">Phiếu mượn của tôi</caption>
+    <thead>
+      <tr>
+        <%- include('../partials/sort-th', { list, key: 'ma_phieu_muon', label: 'Phiếu' }) %>
+        <th scope="col">Sách</th>
+        <%- include('../partials/sort-th', { list, key: 'ngay_tao', label: 'Ngày tạo' }) %>
+        <%- include('../partials/sort-th', { list, key: 'han_tra', label: 'Hạn trả' }) %>
+        <%- include('../partials/sort-th', { list, key: 'trang_thai', label: 'Trạng thái' }) %>
+        <th scope="col">Tiền phạt</th>
+        <th scope="col">Thao tác</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% loans.forEach(function (loan) { %>
+        <tr class="<%= loan.quaHan ? 'row--overdue' : '' %>">
+          <td class="cell-title">Phiếu #<%= loan.ma_phieu_muon %></td>
+          <td class="cell-wrap" data-label="Sách"><%= loan.ds_sach %></td>
+          <td data-label="Ngày tạo"><%= fmtDate(loan.ngay_tao) %></td>
+          <td data-label="Hạn trả"><span class="<%= loan.quaHan ? 'overdue-days' : '' %>"><%= fmtDate(loan.han_tra) %></span>
+            <% if (loan.sapDenHan) { %><span class="due-note"><%= loan.conLai === 0 ? 'Hôm nay' : 'Còn ' + loan.conLai + ' ngày' %></span><% } %></td>
+          <td class="cell-status">
+            <%- include('../partials/loan-status', { loan }) %>
+            <% if (loan.trang_thai === 'Từ chối' && loan.ly_do_tu_choi) { %><div class="muted">Lý do: <%= loan.ly_do_tu_choi %></div><% } %>
+          </td>
+          <td data-label="Tiền phạt">
+            <% if (loan.trang_thai === 'Đã trả') { %><%= loan.tien_phat ? money(loan.tien_phat) : '' %>
+            <% } else if (loan.quaHan) { %><span class="muted">tạm tính </span><%= money(loan.tienPhatTamTinh) %><% } %>
+          </td>
+          <td class="actions cell-actions">
+            <% if (loan.trang_thai === 'Chờ duyệt') { %>
+              <form method="post" action="/reader/loans/<%= loan.ma_phieu_muon %>/cancel" class="inline-form"
+                    data-confirm="Yêu cầu mượn #<%= loan.ma_phieu_muon %> sẽ chuyển sang Đã hủy. Bạn có thể gửi yêu cầu mới sau."
+                    data-confirm-title="Hủy yêu cầu mượn #<%= loan.ma_phieu_muon %>"
+                    data-confirm-action="Hủy yêu cầu"
+                    data-confirm-items="<%= JSON.stringify(String(loan.ds_sach || '').split('; ')) %>">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn btn--small btn--danger-outline">Hủy yêu cầu</button>
+              </form>
+            <% } else if (loan.trang_thai === 'Đang mượn') { %>
+              <form method="post" action="/reader/loans/<%= loan.ma_phieu_muon %>/return-request" class="inline-form"
+                    data-confirm="Yêu cầu trả áp dụng cho toàn bộ sách của phiếu. Bạn cần mang sách đến thư viện để thủ thư xác nhận."
+                    data-confirm-title="Gửi yêu cầu trả phiếu #<%= loan.ma_phieu_muon %>"
+                    data-confirm-action="Gửi yêu cầu trả"
+                    data-confirm-tone="primary"
+                    data-confirm-items="<%= JSON.stringify(String(loan.ds_sach || '').split('; ')) %>">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                <button type="submit" class="btn btn--small btn--primary">Gửi yêu cầu trả</button>
+              </form>
+            <% } %>
+          </td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } else { %>
+  <div class="empty-state">
+    <% if (filters.trang_thai) { %>
+      <p class="empty-state__title">Không có phiếu "<%= filters.trang_thai %>"</p>
+      <a href="/reader/loans" class="btn">Xem tất cả phiếu</a>
+    <% } else { %>
+      <p class="empty-state__title">Bạn chưa có phiếu mượn nào <span aria-hidden="true">📖</span></p>
+      <p>Tra cứu sách, thêm vào giỏ rồi gửi yêu cầu để thủ thư duyệt.</p>
+      <a href="/reader/books" class="btn btn--primary">Tra cứu sách</a>
+    <% } %>
+  </div>
+<% } %>
+<%- include('../partials/pagination', { list }) %>
+<%- include('../partials/footer') %>

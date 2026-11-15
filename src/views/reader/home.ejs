@@ -1,0 +1,44 @@
+<%- include('../partials/header') %>
+<h1 class="page-title">Xin chào, <%= user.name %> <span aria-hidden="true">👋</span></h1>
+<% if (passwordChanged) { %><div class="alert alert--success">Đã đổi mật khẩu thành công.</div><% } %>
+
+<div class="layout-2col layout-2col--home">
+  <div class="layout-2col__main">
+<% if (overdue.length) { %>
+  <div class="alert alert--error" role="alert">
+    <strong>Bạn có <%= overdue.length %> phiếu mượn quá hạn chưa trả.</strong> Bạn không thể mượn thêm sách cho đến khi trả sách; tiền phạt tính theo từng ngày trễ.
+    <ul>
+      <% overdue.slice(0, 3).forEach(function (l) { %>
+        <li>Phiếu #<%= l.ma_phieu_muon %>: trễ <strong><%= l.soNgayTre %> ngày</strong>, phạt tạm tính <%= money(l.tienPhatTamTinh) %> (hạn <%= fmtDate(l.han_tra) %>)</li>
+      <% }) %>
+    </ul>
+    <a href="/reader/loans?trang_thai=<%= encodeURIComponent('Quá hạn') %>"><%= overdue.length > 3 ? 'Xem tất cả ' + overdue.length + ' phiếu quá hạn' : 'Xem chi tiết các phiếu' %></a>
+  </div>
+<% } %>
+<% if (dueSoon.length) { %>
+  <div class="alert alert--info">
+    <strong>Sắp đến hạn trả (trong <%= nhacHan %> ngày tới):</strong>
+    <ul>
+      <% dueSoon.slice(0, 3).forEach(function (l) { %>
+        <li>Phiếu #<%= l.ma_phieu_muon %>: hạn trả <%= fmtDate(l.han_tra) %> (<%= l.conLai === 0 ? 'hôm nay' : 'còn ' + l.conLai + ' ngày' %>)</li>
+      <% }) %>
+    </ul>
+    <% if (dueSoon.length > 3) { %><a href="/reader/loans?trang_thai=<%= encodeURIComponent('Đang mượn') %>">Xem tất cả <%= dueSoon.length %> phiếu</a><% } %>
+  </div>
+<% } %>
+
+<% if (!overdue.length && !dueSoon.length) { %>
+    <div class="card"><p>Bạn không có phiếu quá hạn hoặc sắp đến hạn.</p></div>
+<% } %>
+<p class="home-cta"><a class="btn btn--primary" href="/reader/books"><%- include('../partials/icon', { name: 'search' }) %> Tra cứu sách</a></p>
+  </div>
+  <aside class="layout-2col__aside" aria-label="Tình trạng mượn của bạn">
+<div class="stat-grid">
+  <a class="stat" href="/reader/loans?trang_thai=<%= encodeURIComponent('Đang mượn') %>"><span class="stat__icon"><%- include('../partials/icon', { name: 'book' }) %></span><span class="stat__label">Đang mượn</span><span class="stat__value"><%= status.dangMuon %> <span class="stat__unit">cuốn</span></span></a>
+  <a class="stat" href="/reader/loans?trang_thai=<%= encodeURIComponent('Chờ duyệt') %>"><span class="stat__icon"><%- include('../partials/icon', { name: 'clock' }) %></span><span class="stat__label">Chờ duyệt</span><span class="stat__value"><%= status.choDuyet %> <span class="stat__unit">phiếu</span></span></a>
+  <a class="stat <%= status.quaHan ? 'stat--alert' : '' %>" href="/reader/loans?trang_thai=<%= encodeURIComponent('Quá hạn') %>"><span class="stat__icon"><%- include('../partials/icon', { name: 'alert' }) %></span><span class="stat__label">Quá hạn</span><span class="stat__value"><%= status.quaHan %> <span class="stat__unit">phiếu</span></span></a>
+  <a class="stat" href="/reader/cart"><span class="stat__icon"><%- include('../partials/icon', { name: 'cart' }) %></span><span class="stat__label">Trong giỏ</span><span class="stat__value"><%= cartCount %> <span class="stat__unit">cuốn</span></span></a>
+</div>
+  </aside>
+</div>
+<%- include('../partials/footer') %>

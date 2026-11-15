@@ -1,0 +1,21 @@
+# Phụ thuộc và môi trường
+node_modules/
+.env
+*.log
+coverage/
+
+# Sao lưu cơ sở dữ liệu
+backups/
+
+# Công cụ AI / thiết kế (Impeccable, Claude Code, Playwright MCP)
+.claude/
+.impeccable/
+.playwright-mcp/
+
+# Tệp Word báo cáo (thư mục docs/ vẫn được đưa lên kho mã)
+docs/*.docx
+~$*.docx
+
+# Tệp hệ điều hành / trình soạn thảo
+.DS_Store
+Thumbs.db

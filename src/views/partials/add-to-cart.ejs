@@ -1,0 +1,14 @@
+<% if (inCartFlag) { %>
+  <span class="in-cart"><span class="badge badge--info badge--lg"><%- include('icon', { name: 'check' }) %> Đã trong giỏ</span> <a class="btn btn--small" href="/reader/cart">Xem giỏ</a></span>
+<% } else if (outOfStock) { %>
+  <span class="badge badge--warn">Hết sách</span>
+<% } else if (typeof blocked !== 'undefined' && blocked) { %>
+  <span class="badge badge--off badge--lg">Chưa thể mượn</span>
+<% } else { %>
+  <form method="post" action="/reader/cart/add" class="inline-form">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <input type="hidden" name="ma_sach" value="<%= bookId %>">
+    <input type="hidden" name="back" value="<%= back %>">
+    <button type="submit" class="btn btn--small btn--outline-primary">Thêm vào giỏ</button>
+  </form>
+<% } %>

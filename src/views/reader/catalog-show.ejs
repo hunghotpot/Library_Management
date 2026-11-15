@@ -1,0 +1,23 @@
+<%- include('../partials/header') %>
+<p><a href="<%= backUrl %>">‹ <%= backLabel %></a></p>
+<h1 class="page-title"><%= heading %></h1>
+<% if (description) { %><p class="muted"><%= description %></p><% } %>
+<% if (books.length) { %>
+<div class="table-wrap table-wrap--cards" role="region" aria-label="Danh sách sách" tabindex="0">
+  <table class="table table--cards">
+    <caption class="visually-hidden"><%= heading %></caption>
+    <thead><tr><th scope="col">Tên sách</th><th scope="col">Tác giả</th><th scope="col">ISBN</th><th scope="col">Tình trạng</th></tr></thead>
+    <tbody>
+      <% books.forEach(function (b) { %>
+        <tr>
+          <td class="cell-title"><a class="card-link" href="/reader/books/<%= b.ma_sach %>"><%= b.ten_sach %></a></td>
+          <td data-label="Tác giả"><%= b.ten_tac_gia || '' %></td>
+          <td data-label="ISBN"><%= b.isbn || '' %></td>
+          <td class="cell-status"><%- include('../partials/stock', { book: b }) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } else { %><p class="empty">Chưa có sách nào.</p><% } %>
+<%- include('../partials/footer') %>

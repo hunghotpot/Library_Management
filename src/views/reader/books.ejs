@@ -1,0 +1,92 @@
+<%- include('../partials/header') %>
+<h1 class="page-title">Tra cứu sách</h1>
+<% if (borrow.hasOverdue) { %>
+  <div class="alert alert--error" role="alert">
+    Bạn đang có phiếu mượn quá hạn nên chưa thể mượn thêm. <a href="/reader/loans?trang_thai=<%= encodeURIComponent('Quá hạn') %>">Xem phiếu quá hạn</a>
+  </div>
+<% } else { %>
+  <p class="summary-line <%= borrow.remaining === 0 ? 'summary-line--full' : '' %>">
+    <% if (borrow.remaining === 0) { %>Bạn đã đủ hạn mức, chưa thể thêm sách: <% } else { %>Bạn còn mượn được <strong><%= borrow.remaining %></strong> cuốn <% } %>
+    (đang mượn hoặc chờ duyệt <%= borrow.current %>, trong giỏ <%= cart.length %>, tối đa <%= borrow.max %>).</p>
+<% } %>
+
+<% const advancedOpen = !!(filters.tac_gia || filters.the_loai || filters.isbn); %>
+<p class="only-narrow browse-links">Duyệt theo: <a href="/reader/authors">Tác giả</a> · <a href="/reader/categories">Thể loại</a></p>
+<div class="books-layout">
+<form method="get" action="/reader/books" class="list-toolbar books-filter">
+  <div class="search-bar">
+    <label for="f-ten" class="visually-hidden">Tên sách</label>
+    <input type="search" id="f-ten" name="ten" value="<%= filters.ten %>" placeholder="Tìm theo tên sách">
+    <button type="submit" class="btn btn--primary">Tìm kiếm</button>
+    <% if (filters.ten || advancedOpen) { %><a href="/reader/books" class="btn">Xóa bộ lọc</a><% } %>
+  </div>
+  <details class="filters" data-open-on-desktop <%- advancedOpen ? 'open' : '' %>>
+    <summary>Bộ lọc<span class="only-narrow">&nbsp;và sắp xếp</span></summary>
+    <nav class="sort-chips" aria-label="Sắp xếp danh sách">
+      <span class="sort-chips__label">Sắp xếp:</span>
+      <% [{ key: 'ten_sach', label: 'Tên sách' }, { key: 'tac_gia', label: 'Tác giả' }, { key: 'the_loai', label: 'Thể loại' }].forEach(function (o) { %>
+        <a class="chip chip--small <%= list.sort === o.key ? 'is-active' : '' %>" href="<%= list.url({ sort: o.key, dir: 'asc', page: 1 }) %>"
+           <%- list.sort === o.key ? 'aria-current="true"' : '' %>><%= o.label %></a>
+      <% }) %>
+    </nav>
+    <div class="search-grid">
+      <div class="form__group"><label for="f-tac-gia">Tác giả</label>
+        <input type="text" id="f-tac-gia" name="tac_gia" value="<%= filters.tac_gia %>"></div>
+      <div class="form__group"><label for="f-the-loai">Thể loại</label>
+        <select id="f-the-loai" name="the_loai">
+          <option value="">Tất cả</option>
+          <% categories.forEach(function (c) { %>
+            <option value="<%= c.ma_the_loai %>" <%= String(c.ma_the_loai) === filters.the_loai ? 'selected' : '' %>><%= c.ten_the_loai %></option>
+          <% }) %>
+        </select></div>
+      <div class="form__group"><label for="f-isbn">ISBN</label>
+        <input type="text" id="f-isbn" name="isbn" value="<%= filters.isbn %>"></div>
+      <div class="form__actions search-grid__actions">
+        <button type="submit" class="btn btn--primary">Áp dụng</button>
+      </div>
+    </div>
+  </details>
+</form>
+<div class="books-results">
+
+<% if (books.length) { %>
+<div class="table-wrap table-wrap--cards" role="region" aria-label="Kết quả tra cứu sách" tabindex="0">
+  <table class="table table--cards">
+    <caption class="visually-hidden">Danh sách sách đang lưu hành</caption>
+    <thead>
+      <tr>
+        <%- include('../partials/sort-th', { list, key: 'ten_sach', label: 'Tên sách' }) %>
+        <%- include('../partials/sort-th', { list, key: 'tac_gia', label: 'Tác giả' }) %>
+        <%- include('../partials/sort-th', { list, key: 'the_loai', label: 'Thể loại' }) %>
+        <th scope="col">Tình trạng</th>
+        <th scope="col">Mượn</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% books.forEach(function (b) { %>
+        <tr id="sach-<%= b.ma_sach %>">
+          <td class="cell-title"><a class="card-link" href="/reader/books/<%= b.ma_sach %>"><%= b.ten_sach %></a></td>
+          <td data-label="Tác giả"><%= b.ten_tac_gia || '' %></td>
+          <td data-label="Thể loại"><%= b.ten_the_loai || '' %></td>
+          <td class="cell-status"><%- include('../partials/stock', { book: b }) %></td>
+          <td class="cell-actions"><%- include('../partials/add-to-cart', { inCartFlag: cart.includes(b.ma_sach), outOfStock: b.so_luong_con < 1, blocked: borrow.blocked, bookId: b.ma_sach, back: list.url({}) + '#sach-' + b.ma_sach }) %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<% } else { %>
+  <div class="empty-state">
+    <% if (filters.ten || advancedOpen) { %>
+      <p class="empty-state__title">Không có sách khớp bộ lọc</p>
+      <p>Thử bớt từ khóa hoặc bỏ một bộ lọc.</p>
+      <a href="/reader/books" class="btn">Xóa bộ lọc</a>
+    <% } else { %>
+      <p class="empty-state__title">Thư viện chưa có sách đang lưu hành</p>
+    <% } %>
+  </div>
+<% } %>
+<%- include('../partials/pagination', { list }) %>
+</div>
+</div>
+<%- include('../partials/footer') %>

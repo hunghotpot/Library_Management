@@ -1,0 +1,4 @@
+<%# Tình trạng kho: chỉ gắn nhãn cho ngoại lệ (hết sách); còn sách thì hiện số cuốn, ít thì nhấn nhẹ. Dùng: include('stock', { book: b }) %>
+<% if (book.so_luong_con < 1) { %><span class="badge badge--warn">Hết sách</span>
+<% } else if (book.so_luong_con <= 2) { %><span class="stock stock--low">Chỉ còn <%= book.so_luong_con %> cuốn</span>
+<% } else { %><span class="stock">Còn <%= book.so_luong_con %> cuốn</span><% } %>
