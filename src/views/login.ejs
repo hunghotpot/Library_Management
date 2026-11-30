@@ -8,6 +8,7 @@
   <% if (error) { %><div class="alert alert--error" role="alert" id="login-error"><%= error %></div><% } %>
   <form method="post" action="/login" class="form">
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <% if (sach) { %><input type="hidden" name="sach" value="<%= sach %>"><% } %>
     <fieldset class="form__group role-switch">
       <legend>Tư cách đăng nhập</legend>
       <div class="role-switch__options">
@@ -29,5 +30,6 @@
     <button type="submit" class="btn btn--primary btn--block">Đăng nhập</button>
   </form>
   <p class="hint">Lần đăng nhập đầu, mật khẩu là mã số của bạn và hệ thống sẽ yêu cầu đổi. Chưa có tài khoản? Liên hệ thủ thư để được cấp.</p>
+  <p class="auth-card__browse"><a href="<%= sach ? '/reader/books/' + sach : '/reader/books' %>">‹ Xem thư viện không cần đăng nhập</a></p>
 </div>
 <%- include('partials/footer') %>

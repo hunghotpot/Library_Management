@@ -22,6 +22,8 @@
 }
 
 * { box-sizing: border-box; }
+/* Chừa sẵn chỗ cho thanh cuộn: trang dài và trang ngắn cùng bề rộng nên menu, nội dung không xê dịch khi chuyển mục */
+html { scrollbar-gutter: stable; }
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--color-text); background: var(--color-bg); line-height: 1.5; }
 a { color: var(--color-primary); }
 ul { margin: 0; padding-left: 1.2em; }
@@ -754,7 +756,8 @@ a.stat--alert:hover { border-color: var(--color-danger); }
 @media (min-width: 769px) {
   .table-wrap--catalog { max-width: 980px; }
   .table--cards .actions.cell-actions { white-space: nowrap; }
-  .table--cards .cell-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; max-width: 460px; }
+  /* Cắt 2 dòng trên phần tử con: đổi display của chính ô <td> sẽ làm ô rời khỏi bố cục bảng, lệch hàng */
+  .table--cards .cell-desc__text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 }
 @media (max-width: 768px) {
   .table--cards .actions.cell-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -788,3 +791,35 @@ a.stat--amber:hover { border-color: #b54708; }
 .table-wrap--scroll .table { width: 100%; }
 @media (max-width: 768px) { .inventory__group + .inventory__group { padding-left: 0; border-left: 0; } .stat--task { padding-right: 28px; } }
 @media (min-width: 769px) { .range-form input[type="date"] { width: 142px; padding-left: 8px; padding-right: 6px; } .range-form .btn { white-space: nowrap; } }
+
+/* Khách (chưa đăng nhập): 3 mục menu và nút Đăng nhập nổi trên thanh xanh */
+.topbar .topbar__login { background: #fff; color: var(--color-primary); border-color: #fff; font-weight: 600; text-decoration: none; }
+.topbar .topbar__login:hover { background: #e3edf9; }
+@media (max-width: 768px) {
+  .topbar.topbar--guest .topbar__nav { grid-template-columns: repeat(3, 1fr); }
+  .topbar .topbar__login { min-height: 44px; display: inline-flex; align-items: center; }
+}
+/* Liên kết dạng nút (Đăng nhập để mượn): chữ nằm giữa cả khi nút bị kéo rộng, cao 44px trên điện thoại */
+.cell-actions > a.btn, .action-bar__buttons > a.btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+.auth-card__browse { margin: 8px 0 0; }
+.auth-card__browse a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* Điện thoại: thẻ sách gọn (tác giả · thể loại một dòng), bỏ ô trống trong thẻ phiếu */
+@media (max-width: 768px) {
+  .table--search tr { flex-direction: row; flex-wrap: wrap; column-gap: 6px; row-gap: 2px; align-items: baseline; }
+  .table--search .cell-title, .table--search .cell-status, .table--search .cell-actions { flex: 1 1 100%; }
+  .table--search .cell-author::before, .table--search .cell-category::before { content: none; }
+  .table--search .cell-author, .table--search .cell-category { color: var(--color-muted); }
+  .table--search .cell-category:not(:empty)::before { content: "· "; }
+  .table--cards td.cell-empty { display: none; }
+  .books-filter .browse-links { display: block; margin: -4px 0 8px; }
+}
+
+/* Bộ lọc ngày ở trang chủ thủ thư: một hàng khi cột đủ rộng, nếu không thì hai cột đều nhau */
+@media (min-width: 1100px) {
+  .home-split .range-form { display: grid; grid-template-columns: 1fr 1fr; }
+  .home-split .range-form input, .home-split .range-form select, .home-split .range-form .btn { width: 100%; min-width: 0; }
+}
+@media (min-width: 1440px) {
+  .home-split .range-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; }
+}

@@ -20,12 +20,13 @@ const inCart = (req, id) => (req.session.cart || []).includes(id);
 /** Tình trạng mượn của độc giả đang đăng nhập: quá hạn, số cuốn đang giữ, hạn mức còn lại (tính cả giỏ). */
 async function borrowState(req) {
   const cart = req.session.cart || [];
-  const [settings, current, hasOverdue] = await Promise.all([
+  const [settings, current, hasOverdue, held] = await Promise.all([
     Setting.getAll(), Loan.countActiveBooks(db, req.user.code), Loan.hasOverdue(db, req.user.code, todayVN()),
+    Loan.activeBookIds(db, req.user.code),
   ]);
   const max = Number(settings.so_cuon_toi_da);
   const remaining = Math.max(0, max - Number(current) - cart.length);
-  return { hasOverdue, current: Number(current), max, remaining, blocked: hasOverdue || remaining === 0 };
+  return { hasOverdue, current: Number(current), max, remaining, held, blocked: hasOverdue || remaining === 0 };
 }
 
 const PortalController = {
@@ -42,7 +43,7 @@ const PortalController = {
     ]);
     const cart = req.session.cart || [];
     // Hạn mức và tình trạng bị chặn: hiện ngay khi duyệt sách để giỏ không gây bất ngờ
-    const borrow = await borrowState(req);
+    const borrow = req.user ? await borrowState(req) : null; // khách không có hạn mức
     res.render('reader/books', { title: 'Tra cứu sách', books, categories, list, filters, cart, borrow });
   },
 
@@ -51,7 +52,7 @@ const PortalController = {
     const id = parseId(req.params.id);
     const book = id && (await Book.findById(id));
     if (!book || book.trang_thai !== 'Đang lưu hành') return notFound(res, 'sách');
-    res.render('reader/book-detail', { title: book.ten_sach, book, inCart: inCart(req, id), borrow: await borrowState(req) });
+    res.render('reader/book-detail', { title: book.ten_sach, book, inCart: inCart(req, id), borrow: req.user ? await borrowState(req) : null });
   },
 
   // ---- D04 ----

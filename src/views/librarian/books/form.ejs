@@ -57,7 +57,7 @@
       <label for="tong_so_luong">Tổng số lượng <span class="req" aria-hidden="true">*</span></label>
       <input type="number" id="tong_so_luong" name="tong_so_luong" min="0" max="100000" step="1" required value="<%= values.tong_so_luong === undefined ? '' : values.tong_so_luong %>"
              aria-describedby="<%= book ? 'hint-tong ' : '' %><%= fieldErr.tong_so_luong ? 'err-tong_so_luong' : '' %>" <%- fieldErr.tong_so_luong ? 'aria-invalid="true"' : '' %>>
-      <% if (book) { %><span class="hint" id="hint-tong">Đang được mượn: <%= book.tong_so_luong - book.so_luong_con %> cuốn. Tổng số lượng mới không được nhỏ hơn số này.</span><% } %>
+      <% if (book) { %><span class="hint" id="hint-tong">Đang mượn hoặc giữ chỗ: <%= book.tong_so_luong - book.so_luong_con %> cuốn. Tổng số lượng mới không được nhỏ hơn số này.</span><% } %>
       <% if (fieldErr.tong_so_luong) { %><span class="field-error" id="err-tong_so_luong"><%= fieldErr.tong_so_luong %></span><% } %>
     </div>
     <div class="form__actions">

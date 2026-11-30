@@ -3,9 +3,10 @@ const Loan = require('../models/Loan');
 const Setting = require('../models/Setting');
 const BorrowService = require('../services/BorrowService');
 const FineService = require('../services/FineService');
+const db = require('../config/db');
 const { listContext } = require('../utils/paging');
 const { todayVN, diffDays } = require('../utils/date');
-const { parseId, failRedirect } = require('../utils/http');
+const { parseId, notFound, failRedirect } = require('../utils/http');
 
 const BASE = '/reader/loans';
 
@@ -28,6 +29,24 @@ const ReaderLoanController = {
       return { ...l, conLai, sapDenHan: conLai !== null && conLai >= 0 && conLai <= nhacHan };
     });
     res.render('reader/loans', { title: 'Phiếu mượn của tôi', loans, list, filters, statuses: Loan.STATUSES, summary, nhacHan });
+  },
+
+  async show(req, res) {
+    const id = parseId(req.params.id);
+    const loan = id && (await Loan.findDetail(id));
+    // Phiếu của người khác coi như không tồn tại
+    if (!loan || loan.ma_doc_gia !== req.user.code) return notFound(res, 'phiếu mượn');
+    const [books, settings, hasOverdue] = await Promise.all([
+      Loan.detailBooks(id), Setting.getAll(), Loan.hasOverdue(db, req.user.code, todayVN()),
+    ]);
+    const today = todayVN();
+    const [info] = FineService.decorate([loan], settings.muc_phat_moi_ngay, today);
+    res.render('reader/loan-detail', {
+      title: `Phiếu mượn #${id}`,
+      loan: { ...info, ds_sach: books.map((b) => b.ten_sach).join('; ') },
+      books, hasOverdue, borrowDays: settings.so_ngay_muon,
+      conLai: loan.trang_thai === 'Đang mượn' ? diffDays(today, loan.han_tra) : null,
+    });
   },
 
   async cancel(req, res) {

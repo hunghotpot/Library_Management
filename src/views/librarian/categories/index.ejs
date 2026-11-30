@@ -30,7 +30,7 @@
         <tr>
           <td data-label="Mã"><%= c.ma_the_loai %></td>
           <td class="cell-title"><a href="/librarian/categories/<%= c.ma_the_loai %>"><%= c.ten_the_loai %></a></td>
-          <td class="cell-desc" data-label="Mô tả" title="<%= c.mo_ta || '' %>"><%= c.mo_ta || '' %></td>
+          <td class="cell-desc" data-label="Mô tả" title="<%= c.mo_ta || '' %>"><span class="cell-desc__text"><%= c.mo_ta || '' %></span></td>
           <td class="num" data-label="Số sách"><%= c.so_sach %></td>
           <td class="actions cell-actions">
             <button type="button" class="btn btn--small" data-modal-open="category-dialog"

@@ -1,4 +1,8 @@
-<% if (inCartFlag) { %>
+<% if (!user && !outOfStock) { %>
+  <a class="btn btn--small btn--outline-primary" href="/login?sach=<%= bookId %>">Đăng nhập để mượn</a>
+<% } else if (typeof held !== 'undefined' && held) { %>
+  <span class="in-cart"><span class="badge badge--off badge--lg">Đang mượn hoặc chờ</span> <a class="btn btn--small" href="/reader/loans">Xem phiếu</a></span>
+<% } else if (inCartFlag) { %>
   <span class="in-cart"><span class="badge badge--info badge--lg"><%- include('icon', { name: 'check' }) %> Đã trong giỏ</span> <a class="btn btn--small" href="/reader/cart">Xem giỏ</a></span>
 <% } else if (outOfStock) { %>
   <span class="badge badge--warn">Hết sách</span>

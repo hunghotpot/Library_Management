@@ -1,7 +1,7 @@
 const db = require('../config/db');
 const { escapeLike } = require('../utils/errors');
 
-const UNRETURNED = ['Chờ duyệt', 'Đang mượn', 'Chờ xác nhận trả'];
+const UNRETURNED = ['Chờ duyệt', 'Chờ nhận sách', 'Đang mượn', 'Chờ xác nhận trả'];
 
 const SORTABLE = {
   ma_doc_gia: 'd.ma_doc_gia',
@@ -35,7 +35,8 @@ const Reader = {
   async list(filters, orderSql, limit, offset) {
     const { where, params } = buildWhere(filters);
     const { rows } = await db.query(
-      `SELECT d.* FROM doc_gia d ${where}
+      `SELECT d.*, EXISTS (SELECT 1 FROM tai_khoan k WHERE k.ma_doc_gia = d.ma_doc_gia) AS co_tai_khoan
+       FROM doc_gia d ${where}
        ORDER BY ${orderSql}, d.ma_doc_gia
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset]
@@ -90,6 +91,22 @@ const Reader = {
   async deactivate(client, code) {
     await client.query(
       "UPDATE doc_gia SET trang_thai = 'Ngừng hoạt động', yeu_cau_xoa = FALSE WHERE ma_doc_gia = $1", [code]);
+  },
+
+  async reactivate(client, code) {
+    await client.query(
+      "UPDATE doc_gia SET trang_thai = 'Hoạt động', yeu_cau_xoa = FALSE WHERE ma_doc_gia = $1", [code]);
+  },
+
+  /** Có phiếu mượn nào chưa, tính cả phiếu bị từ chối hoặc đã hủy. */
+  async hasAnyLoan(client, code) {
+    const { rows } = await client.query('SELECT 1 FROM phieu_muon WHERE ma_doc_gia = $1 LIMIT 1', [code]);
+    return rows.length > 0;
+  },
+
+  /** Xóa hẳn khỏi CSDL; phải xóa tài khoản trước (khóa ngoại). */
+  async remove(client, code) {
+    await client.query('DELETE FROM doc_gia WHERE ma_doc_gia = $1', [code]);
   },
 
   /** Lịch sử mượn - trả của độc giả. */

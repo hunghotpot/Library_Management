@@ -27,7 +27,14 @@
   </div>
 <% } %>
 
-<% if (!overdue.length && !dueSoon.length) { %>
+<% if (status.choNhan) { %>
+  <div class="alert alert--info">
+    <strong>Có <%= status.choNhan %> phiếu đã được duyệt, đang chờ bạn đến nhận sách.</strong>
+    <a href="/reader/loans?trang_thai=<%= encodeURIComponent('Chờ nhận sách') %>">Xem phiếu chờ nhận</a>
+  </div>
+<% } %>
+
+<% if (!overdue.length && !dueSoon.length && !status.choNhan) { %>
     <div class="card"><p>Bạn không có phiếu quá hạn hoặc sắp đến hạn.</p></div>
 <% } %>
 <p class="home-cta"><a class="btn btn--primary" href="/reader/books"><%- include('../partials/icon', { name: 'search' }) %> Tra cứu sách</a></p>

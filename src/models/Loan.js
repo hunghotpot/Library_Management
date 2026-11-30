@@ -1,9 +1,9 @@
 const db = require('../config/db');
 const { escapeLike } = require('../utils/errors');
 
-const ACTIVE = ['Chờ duyệt', 'Đang mượn', 'Chờ xác nhận trả'];
+const ACTIVE = ['Chờ duyệt', 'Chờ nhận sách', 'Đang mượn', 'Chờ xác nhận trả'];
 const HELD = ['Đang mượn', 'Chờ xác nhận trả'];
-const STATUSES = ['Chờ duyệt', 'Đang mượn', 'Chờ xác nhận trả', 'Đã trả', 'Từ chối', 'Đã hủy'];
+const STATUSES = ['Chờ duyệt', 'Chờ nhận sách', 'Đang mượn', 'Chờ xác nhận trả', 'Đã trả', 'Từ chối', 'Đã hủy'];
 
 const SORTABLE = {
   ma_phieu_muon: 'p.ma_phieu_muon',
@@ -66,7 +66,7 @@ const Loan = {
        ${where}
        ORDER BY ${orderSql},
          CASE WHEN p.trang_thai IN ('Đang mượn', 'Chờ xác nhận trả') THEN p.han_tra
-              WHEN p.trang_thai = 'Chờ duyệt' THEN p.ngay_tao END ASC NULLS LAST,
+              WHEN p.trang_thai IN ('Chờ duyệt', 'Chờ nhận sách') THEN p.ngay_tao END ASC NULLS LAST,
          p.ma_phieu_muon DESC
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, limit, offset]
@@ -80,23 +80,25 @@ const Loan = {
       `SELECT COUNT(*) AS tat_ca,
               COUNT(*) FILTER (WHERE trang_thai = ANY($1) AND han_tra < $2) AS qua_han,
               COUNT(*) FILTER (WHERE trang_thai = 'Chờ xác nhận trả') AS cho_xac_nhan_tra,
-              COUNT(*) FILTER (WHERE trang_thai = 'Chờ duyệt') AS cho_duyet
+              COUNT(*) FILTER (WHERE trang_thai = 'Chờ duyệt') AS cho_duyet,
+              COUNT(*) FILTER (WHERE trang_thai = 'Chờ nhận sách') AS cho_nhan
        FROM phieu_muon`, [HELD, today]);
     return rows[0];
   },
 
   /**
-   * Thứ tự ưu tiên của thủ thư: quá hạn, chờ xác nhận trả, chờ duyệt, đang mượn, còn lại.
+   * Thứ tự ưu tiên của thủ thư: quá hạn, chờ xác nhận trả, chờ duyệt, chờ nhận sách, đang mượn, còn lại.
    * today là chuỗi ngày do hệ thống sinh ra, được kiểm tra định dạng trước khi nhúng vào SQL.
    */
   priorityOrderSql(today) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error('Ngày không hợp lệ');
     return `(CASE WHEN p.trang_thai IN ('Đang mượn', 'Chờ xác nhận trả') AND p.han_tra < '${today}' THEN 0
       WHEN p.trang_thai = 'Chờ xác nhận trả' THEN 1 WHEN p.trang_thai = 'Chờ duyệt' THEN 2
-      WHEN p.trang_thai = 'Đang mượn' THEN 3 ELSE 4 END)`;
+      WHEN p.trang_thai = 'Chờ nhận sách' THEN 3 WHEN p.trang_thai = 'Đang mượn' THEN 4 ELSE 5 END)`;
   },
 
-  /** Phiếu cần xử lý kế tiếp (quá hạn, chờ xác nhận trả, chờ duyệt) theo thứ tự ưu tiên, trừ phiếu hiện tại. */
+  /** Phiếu cần xử lý kế tiếp (quá hạn, chờ xác nhận trả, chờ duyệt) theo thứ tự ưu tiên, trừ phiếu hiện tại.
+   *  Phiếu chờ nhận sách không vào hàng này vì đang đợi độc giả đến. */
   async nextInQueue(today, exceptId) {
     const priority = Loan.priorityOrderSql(today);
     const { rows } = await db.query(
@@ -161,6 +163,20 @@ const Loan = {
     return { byStatus, tat_ca: total, qua_han: overdue };
   },
 
+  /** Mã các đầu sách độc giả đang giữ hoặc đang chờ (phiếu chưa kết thúc), trừ phiếu `exceptId`. */
+  async activeBookIds(client, readerCode, exceptId = null) {
+    const { rows } = await client.query(
+      `SELECT DISTINCT ct.ma_sach FROM chi_tiet_phieu_muon ct JOIN phieu_muon p ON p.ma_phieu_muon = ct.ma_phieu_muon
+       WHERE p.ma_doc_gia = $1 AND p.trang_thai = ANY($2) AND p.ma_phieu_muon <> COALESCE($3, -1)`,
+      [readerCode, ACTIVE, exceptId]
+    );
+    return rows.map((r) => r.ma_sach);
+  },
+
+  async deleteDetails(client, id) {
+    await client.query('DELETE FROM chi_tiet_phieu_muon WHERE ma_phieu_muon = $1', [id]);
+  },
+
   /** Số cuốn độc giả đang giữ hoặc đang xin mượn (phiếu chưa trả), trừ phiếu `exceptId`. */
   async countActiveBooks(client, readerCode, exceptId = null) {
     const { rows } = await client.query(
@@ -194,7 +210,12 @@ const Loan = {
     }
   },
 
-  async setApproved(client, id, { ma_thu_thu, ngay_muon, han_tra }) {
+  async setApproved(client, id, { ma_thu_thu }) {
+    await client.query(
+      `UPDATE phieu_muon SET trang_thai = 'Chờ nhận sách', ma_thu_thu = $2 WHERE ma_phieu_muon = $1`, [id, ma_thu_thu]);
+  },
+
+  async setHandedOver(client, id, { ma_thu_thu, ngay_muon, han_tra }) {
     await client.query(
       `UPDATE phieu_muon SET trang_thai = 'Đang mượn', ma_thu_thu = $2, ngay_muon = $3, han_tra = $4
        WHERE ma_phieu_muon = $1`, [id, ma_thu_thu, ngay_muon, han_tra]);

@@ -31,8 +31,13 @@ async function requireLogin(req, res, next) {
   }
 }
 
+/** Trang công khai: khách đi tiếp; đã đăng nhập thì kiểm tra như bình thường (kể cả ép đổi mật khẩu). */
+function optionalLogin(req, res, next) {
+  return req.session.userId ? requireLogin(req, res, next) : next();
+}
+
 function requireRole(role) {
   return (req, res, next) => (req.user && req.user.role === role ? next() : forbidden(req, res));
 }
 
-module.exports = { requireLogin, requireRole, forbidden, HOME };
+module.exports = { requireLogin, optionalLogin, requireRole, forbidden, HOME };

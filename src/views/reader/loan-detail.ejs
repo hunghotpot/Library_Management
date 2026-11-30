@@ -1,0 +1,64 @@
+<%- include('../partials/header') %>
+<p><a href="/reader/loans">‹ Phiếu mượn của tôi</a></p>
+<h1 class="page-title">Phiếu mượn #<%= loan.ma_phieu_muon %></h1>
+
+<% if (loan.trang_thai === 'Chờ nhận sách') { %>
+  <% if (hasOverdue) { %>
+    <div class="alert alert--error" role="alert">Sách đã được giữ nhưng bạn đang có phiếu quá hạn nên chưa thể nhận. Hãy trả sách quá hạn trước.</div>
+  <% } else { %>
+    <div class="alert alert--info">Yêu cầu đã được duyệt. Hãy đến quầy thư viện nhận sách; hạn trả là <%= borrowDays %> ngày kể từ ngày nhận.</div>
+  <% } %>
+<% } else if (loan.trang_thai === 'Chờ xác nhận trả') { %>
+  <div class="alert alert--info">Bạn đã gửi yêu cầu trả. Hãy mang đủ sách đến quầy để thủ thư xác nhận.</div>
+<% } %>
+
+<section class="summary <%= loan.quaHan ? 'summary--overdue' : '' %>" aria-label="Tóm tắt phiếu">
+  <div class="summary__item">
+    <span class="summary__label">Trạng thái</span>
+    <span class="summary__value"><%- include('../partials/loan-status', { loan }) %></span>
+  </div>
+  <% if (loan.trang_thai === 'Từ chối' && loan.ly_do_tu_choi) { %>
+  <div class="summary__item"><span class="summary__label">Lý do từ chối</span><span class="summary__value"><%= loan.ly_do_tu_choi %></span></div>
+  <% } %>
+  <% if (loan.han_tra && loan.trang_thai !== 'Đã hủy') { %>
+  <div class="summary__item">
+    <span class="summary__label">Hạn trả</span>
+    <span class="summary__value"><span class="<%= loan.quaHan ? 'overdue-days' : '' %>"><%= fmtDate(loan.han_tra) %></span>
+      <% if (conLai !== null && conLai >= 0) { %><span class="summary__note">(<%= conLai === 0 ? 'hôm nay' : 'còn ' + conLai + ' ngày' %>)</span><% } %></span>
+  </div>
+  <% } %>
+  <% if (loan.trang_thai === 'Đã trả' || loan.quaHan) { %>
+  <div class="summary__item">
+    <span class="summary__label">Tiền phạt</span>
+    <span class="summary__value"><% if (loan.quaHan) { %><span class="money money--danger"><%= money(loan.tienPhatTamTinh) %></span> <span class="summary__note">(tạm tính)</span><% } else { %><%= loan.tien_phat ? money(loan.tien_phat) : 'Không phạt' %><% } %></span>
+  </div>
+  <% } %>
+</section>
+
+<div class="card">
+  <dl class="detail detail--cols">
+    <dt>Ngày gửi yêu cầu</dt><dd><%= fmtDate(loan.ngay_tao) %></dd>
+    <% if (loan.ngay_muon) { %><dt>Ngày nhận sách</dt><dd><%= fmtDate(loan.ngay_muon) %></dd><% } %>
+    <% if (loan.ngay_tra_thuc_te) { %><dt>Ngày trả</dt><dd><%= fmtDate(loan.ngay_tra_thuc_te) %></dd><% } %>
+    <% if (loan.ten_thu_thu) { %><dt>Thủ thư xử lý</dt><dd><%= loan.ten_thu_thu %></dd><% } %>
+  </dl>
+</div>
+
+<h2 class="section-title">Sách trong phiếu (<%= books.length %>)</h2>
+<div class="table-wrap table-wrap--cards" role="region" aria-label="Sách trong phiếu" tabindex="0">
+  <table class="table table--cards">
+    <caption class="visually-hidden">Sách trong phiếu mượn</caption>
+    <thead><tr><th scope="col">Tên sách</th><th scope="col">Tác giả</th><th scope="col">ISBN</th></tr></thead>
+    <tbody>
+      <% books.forEach(function (b) { %>
+        <tr>
+          <td class="cell-title"><% if (b.trang_thai_sach === 'Đang lưu hành') { %><a href="/reader/books/<%= b.ma_sach %>"><%= b.ten_sach %></a><% } else { %><%= b.ten_sach %><% } %></td>
+          <td data-label="Tác giả"><%= b.ten_tac_gia || '' %></td>
+          <td data-label="ISBN"><%= b.isbn || '—' %></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+</div>
+<div class="form__actions"><%- include('../partials/reader-loan-actions', { loan }) %></div>
+<%- include('../partials/footer') %>

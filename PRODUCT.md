@@ -25,7 +25,7 @@ Thành công là số liệu kho và trạng thái từng phiếu luôn chính x
 
 - Sản phẩm là đồ án môn Kiến trúc phần mềm: được giảng viên chấm điểm và demo, và thiết kế để có thể dùng thật ở thư viện trường (cả hai mục đích đều đúng).
 - Quy mô thiết kế: khoảng 10.000 đầu sách, khoảng 50 người dùng đồng thời, tìm kiếm trong 2 giây.
-- Quy trình cốt lõi: độc giả gửi yêu cầu (giỏ sách) → thủ thư duyệt hoặc từ chối kèm lý do → độc giả nhận sách tại thư viện → độc giả gửi yêu cầu trả → thủ thư kiểm tra sách thực tế rồi xác nhận. Thủ thư cũng lập phiếu trực tiếp tại quầy và ghi nhận trả trực tiếp.
+- Quy trình cốt lõi: độc giả gửi yêu cầu (giỏ sách) → thủ thư duyệt (phiếu chờ nhận sách) hoặc từ chối kèm lý do → độc giả đến nhận, thủ thư xác nhận giao sách và hạn trả tính từ ngày giao → độc giả gửi yêu cầu trả → thủ thư kiểm tra sách thực tế rồi xác nhận, thiếu sách thì đưa phiếu về đang mượn. Thủ thư cũng lập phiếu trực tiếp tại quầy và ghi nhận trả trực tiếp.
 - Tiền phạt chỉ được ghi nhận trong hệ thống; việc thu tiền do thủ thư thực hiện ngoài hệ thống.
 - Hai khu vực tách riêng: thủ thư (menu bên trái) và độc giả (menu trên).
 - Đăng nhập một trang, chọn tư cách Độc giả hoặc Thủ thư.
@@ -48,9 +48,9 @@ Chỉ có tên hệ thống "Hệ thống quản lý thư viện thông minh" (h
 
 ## Evidence on Hand
 
-- Dữ liệu mẫu (db/seed.js): 2 thủ thư, 15 độc giả, 10 tác giả, 6 thể loại, 30 sách, 13 phiếu mượn ở đủ 6 trạng thái, gồm phiếu quá hạn và sắp đến hạn.
-- Báo cáo đặc tả trong `docs/` (Chương I–III); mục "Thiết kế giao diện" còn trống.
-- Số liệu hiệu năng đo được (10.030 sách, 50 người dùng đồng thời) và bộ kiểm thử Jest cho nghiệp vụ mượn/trả và tính phạt.
+- Dữ liệu mẫu (db/seed.js): 2 thủ thư, 15 độc giả, 10 tác giả, 6 thể loại, 30 sách, 14 phiếu mượn ở đủ 7 trạng thái, gồm phiếu quá hạn và sắp đến hạn.
+- Báo cáo đồ án (tệp Word, không đưa lên kho mã).
+- Số liệu hiệu năng đo được (10.030 sách, 50 người dùng đồng thời) và bộ kiểm thử Jest cho nghiệp vụ mượn/trả, tính phạt và tài khoản độc giả.
 - Không có: logo, ảnh, lời chứng thực, khách hàng thật hay số liệu sử dụng thực tế. Không được bịa các thứ này.
 
 ## Product Principles

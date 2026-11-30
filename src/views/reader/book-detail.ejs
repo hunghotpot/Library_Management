@@ -1,12 +1,12 @@
 <%- include('../partials/header') %>
 <p><a href="/reader/books">‹ Tra cứu sách</a></p>
 <h1 class="page-title"><%= book.ten_sach %></h1>
-<% if (borrow.hasOverdue) { %>
+<% if (borrow && borrow.hasOverdue) { %>
   <div class="alert alert--error" role="alert">
     Bạn đang có phiếu mượn quá hạn nên chưa thể mượn thêm. <a href="/reader/loans?trang_thai=<%= encodeURIComponent('Quá hạn') %>">Xem phiếu quá hạn</a>
   </div>
-<% } else if (!inCart && borrow.remaining === 0) { %>
-  <div class="alert alert--info" role="status">Bạn đã đủ hạn mức <%= borrow.max %> cuốn (đang mượn, chờ duyệt và trong giỏ) nên chưa thể thêm sách này.
+<% } else if (borrow && !inCart && !borrow.held.includes(book.ma_sach) && borrow.remaining === 0) { %>
+  <div class="alert alert--info" role="status">Bạn đã đủ hạn mức <%= borrow.max %> cuốn (đang mượn, đang chờ và trong giỏ) nên chưa thể thêm sách này.
     <a href="/reader/loans">Xem phiếu của tôi</a></div>
 <% } %>
 <div class="layout-2col">
@@ -23,9 +23,9 @@
   <aside class="layout-2col__aside" aria-label="Mượn sách này">
     <div class="action-bar">
       <div class="action-bar__buttons">
-        <%- include('../partials/add-to-cart', { inCartFlag: inCart, outOfStock: book.so_luong_con < 1, blocked: borrow.blocked, bookId: book.ma_sach, back: '/reader/books/' + book.ma_sach }) %>
+        <%- include('../partials/add-to-cart', { inCartFlag: inCart, outOfStock: book.so_luong_con < 1, blocked: borrow && borrow.blocked, held: borrow && borrow.held.includes(book.ma_sach), bookId: book.ma_sach, back: '/reader/books/' + book.ma_sach }) %>
       </div>
-      <p class="action-bar__next hint">Mỗi đầu sách mượn 1 cuốn; yêu cầu cần thủ thư duyệt, kho chỉ trừ khi được duyệt.</p>
+      <p class="action-bar__next hint">Mỗi đầu sách mượn 1 cuốn; yêu cầu cần thủ thư duyệt, được duyệt thì đến quầy nhận, hạn trả tính từ ngày nhận.</p>
     </div>
   </aside>
 </div>

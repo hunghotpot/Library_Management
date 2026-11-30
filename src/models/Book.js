@@ -2,7 +2,7 @@ const db = require('../config/db');
 const { escapeLike } = require('../utils/errors');
 
 // Phiếu chưa trả: sách trong các phiếu này không được xóa mềm.
-const UNRETURNED = ['Chờ duyệt', 'Đang mượn', 'Chờ xác nhận trả'];
+const UNRETURNED = ['Chờ duyệt', 'Chờ nhận sách', 'Đang mượn', 'Chờ xác nhận trả'];
 
 const SORTABLE = {
   ma_sach: 's.ma_sach',

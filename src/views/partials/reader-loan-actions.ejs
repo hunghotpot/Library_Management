@@ -1,0 +1,20 @@
+<% if (loan.trang_thai === 'Chờ duyệt' || loan.trang_thai === 'Chờ nhận sách') { %>
+  <form method="post" action="/reader/loans/<%= loan.ma_phieu_muon %>/cancel" class="inline-form"
+        data-confirm="Yêu cầu mượn #<%= loan.ma_phieu_muon %> sẽ chuyển sang Đã hủy. Bạn có thể gửi yêu cầu mới sau."
+        data-confirm-title="Hủy yêu cầu mượn #<%= loan.ma_phieu_muon %>"
+        data-confirm-action="Hủy yêu cầu"
+        data-confirm-items="<%= JSON.stringify(String(loan.ds_sach || '').split('; ')) %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button type="submit" class="btn btn--small btn--danger-outline">Hủy yêu cầu</button>
+  </form>
+<% } else if (loan.trang_thai === 'Đang mượn') { %>
+  <form method="post" action="/reader/loans/<%= loan.ma_phieu_muon %>/return-request" class="inline-form"
+        data-confirm="Yêu cầu trả áp dụng cho toàn bộ sách của phiếu. Bạn cần mang sách đến thư viện để thủ thư xác nhận."
+        data-confirm-title="Gửi yêu cầu trả phiếu #<%= loan.ma_phieu_muon %>"
+        data-confirm-action="Gửi yêu cầu trả"
+        data-confirm-tone="primary"
+        data-confirm-items="<%= JSON.stringify(String(loan.ds_sach || '').split('; ')) %>">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <button type="submit" class="btn btn--small btn--primary">Gửi yêu cầu trả</button>
+  </form>
+<% } %>

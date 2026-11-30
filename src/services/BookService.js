@@ -44,7 +44,7 @@ const BookService = {
       if (!current) throw new BusinessError('Sách không tồn tại.');
       const borrowed = current.tong_so_luong - current.so_luong_con;
       if (data.tong_so_luong < borrowed) {
-        throw new ValidationError([`Tổng số lượng không được nhỏ hơn số sách đang được mượn (${borrowed}).`]);
+        throw new ValidationError([`Tổng số lượng không được nhỏ hơn số sách đang mượn hoặc giữ chỗ (${borrowed}).`]);
       }
       await Book.update(client, id, data, data.tong_so_luong - borrowed);
     });

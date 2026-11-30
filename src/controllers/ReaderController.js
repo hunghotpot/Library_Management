@@ -1,4 +1,5 @@
 const Reader = require('../models/Reader');
+const Account = require('../models/Account');
 const Loan = require('../models/Loan');
 const Setting = require('../models/Setting');
 const db = require('../config/db');
@@ -34,14 +35,15 @@ const ReaderController = {
     const [rows, settings] = await Promise.all([Reader.loanHistory(reader.ma_doc_gia), Setting.getAll()]);
     const today = todayVN();
     const loans = FineService.decorate(rows, settings.muc_phat_moi_ngay, today);
-    // Tóm tắt trạng thái mượn: quyết định "xóa được không / lập phiếu được không" nhìn thấy ngay, không cần đọc bảng
-    const unreturned = loans.filter((l) => ['Chờ duyệt', 'Đang mượn', 'Chờ xác nhận trả'].includes(l.trang_thai));
+    // Tóm tắt trạng thái mượn: quyết định "ngừng hoạt động được không / lập phiếu được không" nhìn thấy ngay, không cần đọc bảng
+    const unreturned = loans.filter((l) => Loan.ACTIVE.includes(l.trang_thai));
     const overdue = loans.filter((l) => l.quaHan);
     const summary = {
       unreturned, overdue,
       fine: overdue.reduce((sum, l) => sum + Number(l.tienPhatTamTinh), 0),
     };
-    res.render('librarian/readers/show', { title: reader.ho_ten, reader, loans, summary });
+    const hasAccount = await Account.existsForReader(db, reader.ma_doc_gia);
+    res.render('librarian/readers/show', { title: reader.ho_ten, reader, loans, summary, hasAccount });
   },
 
   /** JSON cho ô tra độc giả khi lập phiếu: tên, trạng thái, số cuốn đang giữ/chờ và có quá hạn không. */
@@ -111,13 +113,50 @@ const ReaderController = {
     } catch (err) { failRedirect(req, res, err, back); }
   },
 
-  async destroy(req, res) {
+  async deactivate(req, res) {
     const back = `${BASE}/${encodeURIComponent(req.params.code)}`;
     try {
       await ReaderService.deactivate(req.params.code);
-      req.flash('success', 'Độc giả đã chuyển sang Ngừng hoạt động và tài khoản đã bị khóa.');
+      req.flash('success', 'Độc giả đã chuyển sang Ngừng hoạt động và không đăng nhập được nữa.');
       res.redirect(back);
     } catch (err) { failRedirect(req, res, err, back); }
+  },
+
+  async reactivate(req, res) {
+    const back = `${BASE}/${encodeURIComponent(req.params.code)}`;
+    try {
+      await ReaderService.reactivate(req.params.code);
+      req.flash('success', 'Đã kích hoạt lại tài khoản; độc giả đăng nhập bằng mật khẩu trước đó.');
+      res.redirect(back);
+    } catch (err) { failRedirect(req, res, err, back); }
+  },
+
+  async deleteAccount(req, res) {
+    const back = `${BASE}/${encodeURIComponent(req.params.code)}`;
+    try {
+      await ReaderService.deleteAccount(req.params.code);
+      req.flash('success', 'Đã xóa tài khoản đăng nhập; hồ sơ và lịch sử mượn - trả vẫn được giữ.');
+      res.redirect(back);
+    } catch (err) { failRedirect(req, res, err, back); }
+  },
+
+  async restoreAccount(req, res) {
+    const code = req.params.code;
+    const back = `${BASE}/${encodeURIComponent(code)}`;
+    try {
+      await ReaderService.restoreAccount(code);
+      req.flash('success', `Đã cấp lại tài khoản. Mật khẩu ban đầu là mã số ${code}; độc giả phải đổi khi đăng nhập.`);
+      res.redirect(back);
+    } catch (err) { failRedirect(req, res, err, back); }
+  },
+
+  async purge(req, res) {
+    const code = req.params.code;
+    try {
+      await ReaderService.purge(code);
+      req.flash('success', `Đã xóa vĩnh viễn độc giả ${code} và tài khoản.`);
+      res.redirect(BASE);
+    } catch (err) { failRedirect(req, res, err, `${BASE}/${encodeURIComponent(code)}`); }
   },
 };
 

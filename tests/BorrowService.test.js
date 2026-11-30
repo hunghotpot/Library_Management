@@ -1,7 +1,7 @@
 const { createBorrowService } = require('../src/services/BorrowService');
 const { ValidationError, BusinessError } = require('../src/utils/errors');
 
-const ACTIVE = ['Chờ duyệt', 'Đang mượn', 'Chờ xác nhận trả'];
+const ACTIVE = ['Chờ duyệt', 'Chờ nhận sách', 'Đang mượn', 'Chờ xác nhận trả'];
 const HELD = ['Đang mượn', 'Chờ xác nhận trả'];
 
 /** Thế giới giả trong bộ nhớ; withTransaction khôi phục trạng thái nếu có lỗi (giống ROLLBACK). */
@@ -33,7 +33,13 @@ function makeWorld({ today = '2026-03-10' } = {}) {
       return id;
     },
     insertDetails: async (c, id, ids) => ids.forEach((book) => state.details.push({ id, book })),
-    setApproved: async (c, id, d) => Object.assign(state.loans.find((l) => l.ma_phieu_muon === id), d, { trang_thai: 'Đang mượn' }),
+    deleteDetails: async (c, id) => { state.details = state.details.filter((d) => d.id !== id); },
+    activeBookIds: async (c, code, except) => state.details.filter((d) => {
+      const l = state.loans.find((x) => x.ma_phieu_muon === d.id);
+      return l.ma_doc_gia === code && ACTIVE.includes(l.trang_thai) && l.ma_phieu_muon !== except;
+    }).map((d) => d.book),
+    setApproved: async (c, id, d) => Object.assign(state.loans.find((l) => l.ma_phieu_muon === id), d, { trang_thai: 'Chờ nhận sách' }),
+    setHandedOver: async (c, id, d) => Object.assign(state.loans.find((l) => l.ma_phieu_muon === id), d, { trang_thai: 'Đang mượn' }),
     setRejected: async (c, id, thuThu, reason) => Object.assign(state.loans.find((l) => l.ma_phieu_muon === id),
       { trang_thai: 'Từ chối', ma_thu_thu: thuThu, ly_do_tu_choi: reason }),
     setStatus: async (c, id, status) => { state.loans.find((l) => l.ma_phieu_muon === id).trang_thai = status; },
@@ -62,7 +68,7 @@ function makeWorld({ today = '2026-03-10' } = {}) {
     const id = state.nextId++;
     state.loans.push({ ma_phieu_muon: id, ma_doc_gia: reader, trang_thai: status, ma_thu_thu: null, han_tra: null, tien_phat: 0, ...extra });
     bookIds.forEach((book) => state.details.push({ id, book }));
-    if (status === 'Đang mượn' || status === 'Chờ xác nhận trả') bookIds.forEach((b) => { state.books[b].so_luong_con -= 1; });
+    if (['Chờ nhận sách', 'Đang mượn', 'Chờ xác nhận trả'].includes(status)) bookIds.forEach((b) => { state.books[b].so_luong_con -= 1; });
     return id;
   };
   return { state, ctx, service, seedLoan };
@@ -162,39 +168,64 @@ describe('BorrowService.createRequest', () => {
     expect((await errorsOf(service.createRequest('DG001', [1]))).join()).toMatch(/ngừng hoạt động/);
   });
 
-  test('báo đủ mọi lỗi cùng lúc', async () => {
+  test('quá hạn thì dừng ngay, không báo thêm lỗi hạn mức hay kho', async () => {
     const { service, state, seedLoan } = makeWorld();
     state.books[1].so_luong_con = 0;
+    seedLoan('DG001', 'Đang mượn', [5, 6, 7, 8, 9], { han_tra: '2026-03-01' });
+    expect(await errorsOf(service.createRequest('DG001', [1]))).toEqual(['Độc giả đang có phiếu mượn quá hạn chưa trả.']);
+  });
+
+  test('tài khoản ngừng hoạt động thì dừng trước cả kiểm tra quá hạn', async () => {
+    const { service, state, seedLoan } = makeWorld();
+    state.readers.DG001.trang_thai = 'Ngừng hoạt động';
     seedLoan('DG001', 'Đang mượn', [5], { han_tra: '2026-03-01' });
-    const errors = await errorsOf(service.createRequest('DG001', [1]));
-    expect(errors.length).toBeGreaterThanOrEqual(2);
+    expect(await errorsOf(service.createRequest('DG001', [1]))).toEqual(['Tài khoản độc giả đã ngừng hoạt động.']);
+  });
+
+  test('vượt hạn mức thì dừng, không báo lỗi kho', async () => {
+    const { service, state } = makeWorld();
+    state.settings.so_cuon_toi_da = 1;
+    state.books[1].so_luong_con = 0;
+    const errors = await errorsOf(service.createRequest('DG001', [1, 2]));
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/vượt quá tối đa 1/);
+  });
+
+  test('báo đủ mọi lỗi về sách cùng lúc', async () => {
+    const { service, state } = makeWorld();
+    state.books[1].so_luong_con = 0;
+    state.books[2].trang_thai = 'Ngừng lưu hành';
+    expect(await errorsOf(service.createRequest('DG001', [1, 2]))).toHaveLength(2);
+  });
+
+  test.each(['Chờ duyệt', 'Chờ nhận sách', 'Đang mượn', 'Chờ xác nhận trả'])(
+    'không mượn trùng đầu sách đang nằm trong phiếu %s', async (status) => {
+      const { service, seedLoan } = makeWorld();
+      seedLoan('DG001', status, [1], { han_tra: '2026-03-20' });
+      expect((await errorsOf(service.createRequest('DG001', [1]))).join()).toMatch(/Sách 1.*đang mượn hoặc chờ/);
+    });
+
+  test('đầu sách đã trả thì mượn lại được', async () => {
+    const { service, seedLoan } = makeWorld();
+    seedLoan('DG001', 'Đã trả', [1]);
+    await expect(service.createRequest('DG001', [1])).resolves.toBeGreaterThan(0);
+  });
+
+  test('phiếu Chờ nhận sách tính vào hạn mức', async () => {
+    const { service, seedLoan } = makeWorld();
+    seedLoan('DG001', 'Chờ nhận sách', [5, 6, 7, 8, 9]);
+    expect((await errorsOf(service.createRequest('DG001', [1]))).join()).toMatch(/vượt quá tối đa 5/);
   });
 });
 
 describe('BorrowService.approve', () => {
-  test('trừ kho, ngày mượn = ngày duyệt, hạn trả = +14 ngày, ghi thủ thư', async () => {
+  test('giữ sách: trừ kho, Chờ nhận sách, chưa có ngày mượn và hạn trả, ghi thủ thư', async () => {
     const { service, state } = makeWorld();
     const id = await service.createRequest('DG001', [1, 2]);
     await service.approve(id, 'TT001');
-    expect(state.loans[0]).toMatchObject({ trang_thai: 'Đang mượn', ma_thu_thu: 'TT001', ngay_muon: '2026-03-10', han_tra: '2026-03-24' });
+    expect(state.loans[0]).toMatchObject({ trang_thai: 'Chờ nhận sách', ma_thu_thu: 'TT001', ngay_muon: null, han_tra: null });
     expect(state.books[1].so_luong_con).toBe(2);
     expect(state.books[2].so_luong_con).toBe(2);
-  });
-
-  test('số ngày mượn đọc từ tham số', async () => {
-    const { service, state } = makeWorld();
-    state.settings.so_ngay_muon = 7;
-    const id = await service.createRequest('DG001', [1]);
-    await service.approve(id, 'TT001');
-    expect(state.loans[0].han_tra).toBe('2026-03-17');
-  });
-
-  test('ngày mượn là ngày duyệt chứ không phải ngày gửi yêu cầu', async () => {
-    const { service, state, ctx } = makeWorld();
-    const id = await service.createRequest('DG001', [1]);
-    ctx.today = '2026-03-12';
-    await service.approve(id, 'TT001');
-    expect(state.loans[0]).toMatchObject({ ngay_tao: '2026-03-10', ngay_muon: '2026-03-12', han_tra: '2026-03-26' });
   });
 
   test('kiểm tra lại điều kiện: sách hết khi duyệt thì không duyệt và không đổi gì (rollback)', async () => {
@@ -277,10 +308,35 @@ describe('BorrowService.cancel', () => {
     expect(state.books[1].so_luong_con).toBe(3);
   });
 
-  test('độc giả không hủy được phiếu đã duyệt', async () => {
-    const { service } = makeWorld();
+  test('độc giả hủy được phiếu Chờ nhận sách và sách trở về kho', async () => {
+    const { service, state } = makeWorld();
     const id = await service.createRequest('DG001', [1]);
     await service.approve(id, 'TT001');
+    await service.cancel(id, { role: 'Độc giả', code: 'DG001' });
+    expect(state.loans[0].trang_thai).toBe('Đã hủy');
+    expect(state.books[1].so_luong_con).toBe(3);
+  });
+
+  test('thủ thư hủy phiếu Chờ nhận sách thì hoàn kho', async () => {
+    const { service, state } = makeWorld();
+    const id = await service.createRequest('DG001', [1]);
+    await service.approve(id, 'TT001');
+    await service.cancel(id, { role: 'Thủ thư', code: 'TT001' });
+    expect(state.books[1].so_luong_con).toBe(3);
+  });
+
+  test('không hủy phiếu đã quá hạn (giữ tiền phạt và kho)', async () => {
+    const { service, state, ctx } = makeWorld();
+    const id = await service.createDirect('DG001', [1], 'TT001');
+    ctx.today = '2026-03-25';
+    await expect(service.cancel(id, { role: 'Thủ thư', code: 'TT001' })).rejects.toThrow(/quá hạn/);
+    expect(state.loans[0].trang_thai).toBe('Đang mượn');
+    expect(state.books[1].so_luong_con).toBe(2);
+  });
+
+  test('độc giả không hủy được phiếu đã nhận sách', async () => {
+    const { service } = makeWorld();
+    const id = await service.createDirect('DG001', [1], 'TT001');
     await expect(service.cancel(id, { role: 'Độc giả', code: 'DG001' })).rejects.toBeInstanceOf(BusinessError);
   });
 
@@ -377,5 +433,138 @@ describe('BorrowService.requestReturn / confirmReturn', () => {
     await service.confirmReturn(id);
     await expect(service.createRequest('DG001', [1])).resolves.toBeGreaterThan(0);
     expect(state.books[1].so_luong_con).toBe(3);
+  });
+});
+
+describe('BorrowService.handOver', () => {
+  const approved = async (world, ids = [1]) => {
+    const id = await world.service.createRequest('DG001', ids);
+    await world.service.approve(id, 'TT001');
+    return id;
+  };
+
+  test('ngày mượn = ngày giao sách, hạn trả = +14 ngày, không trừ kho lần nữa', async () => {
+    const world = makeWorld();
+    const id = await approved(world);
+    world.ctx.today = '2026-03-13';
+    await world.service.handOver(id, 'TT002');
+    expect(world.state.loans[0]).toMatchObject({
+      trang_thai: 'Đang mượn', ma_thu_thu: 'TT002', ngay_muon: '2026-03-13', han_tra: '2026-03-27',
+    });
+    expect(world.state.books[1].so_luong_con).toBe(2);
+  });
+
+  test('số ngày mượn đọc từ tham số', async () => {
+    const world = makeWorld();
+    world.state.settings.so_ngay_muon = 7;
+    const id = await approved(world);
+    await world.service.handOver(id, 'TT001');
+    expect(world.state.loans[0].han_tra).toBe('2026-03-17');
+  });
+
+  test('độc giả phát sinh quá hạn trong lúc chờ nhận thì không giao sách', async () => {
+    const world = makeWorld();
+    const id = await approved(world);
+    world.seedLoan('DG001', 'Đang mượn', [5], { han_tra: '2026-03-01' });
+    expect((await errorsOf(world.service.handOver(id, 'TT001'))).join()).toMatch(/quá hạn/);
+    expect(world.state.loans[0].trang_thai).toBe('Chờ nhận sách');
+  });
+
+  test('độc giả đã ngừng hoạt động thì không giao sách', async () => {
+    const world = makeWorld();
+    const id = await approved(world);
+    world.state.readers.DG001.trang_thai = 'Ngừng hoạt động';
+    expect((await errorsOf(world.service.handOver(id, 'TT001'))).join()).toMatch(/ngừng hoạt động/);
+  });
+
+  test('chỉ giao sách cho phiếu Chờ nhận sách', async () => {
+    const world = makeWorld();
+    const id = await world.service.createRequest('DG001', [1]);
+    await expect(world.service.handOver(id, 'TT001')).rejects.toBeInstanceOf(BusinessError);
+  });
+
+  test('phiếu Chờ nhận sách chưa xác nhận trả được', async () => {
+    const world = makeWorld();
+    const id = await approved(world);
+    await expect(world.service.confirmReturn(id)).rejects.toBeInstanceOf(BusinessError);
+  });
+});
+
+describe('BorrowService.revertReturn', () => {
+  test('trả thiếu sách: đưa phiếu về Đang mượn, kho và hạn trả không đổi', async () => {
+    const { service, state } = makeWorld();
+    const id = await service.createDirect('DG001', [1], 'TT001');
+    await service.requestReturn(id, 'DG001');
+    await service.revertReturn(id);
+    expect(state.loans[0]).toMatchObject({ trang_thai: 'Đang mượn', han_tra: '2026-03-24' });
+    expect(state.books[1].so_luong_con).toBe(2);
+  });
+
+  test('chỉ áp dụng cho phiếu Chờ xác nhận trả', async () => {
+    const { service } = makeWorld();
+    const id = await service.createDirect('DG001', [1], 'TT001');
+    await expect(service.revertReturn(id)).rejects.toBeInstanceOf(BusinessError);
+  });
+});
+
+describe('BorrowService.updateBooks', () => {
+  test('đổi sách chọn nhầm: hoàn kho cuốn cũ, trừ cuốn mới, giữ ngày mượn và hạn trả', async () => {
+    const { service, state, ctx } = makeWorld();
+    const id = await service.createDirect('DG001', [1, 2], 'TT001');
+    ctx.today = '2026-03-15';
+    await service.updateBooks(id, [2, 3]);
+    expect(state.details.map((d) => d.book).sort()).toEqual([2, 3]);
+    expect([1, 2, 3].map((i) => state.books[i].so_luong_con)).toEqual([3, 2, 2]);
+    expect(state.loans[0]).toMatchObject({ ngay_muon: '2026-03-10', han_tra: '2026-03-24', trang_thai: 'Đang mượn' });
+  });
+
+  test('sách thêm vào đã hết: không đổi gì', async () => {
+    const { service, state } = makeWorld();
+    const id = await service.createDirect('DG001', [1], 'TT001');
+    state.books[3].so_luong_con = 0;
+    expect((await errorsOf(service.updateBooks(id, [3]))).join()).toMatch(/hết trong kho/);
+    expect(state.books[1].so_luong_con).toBe(2);
+    expect(state.details.map((d) => d.book)).toEqual([1]);
+  });
+
+  test('cuốn đang giữ trong phiếu không bị coi là hết kho', async () => {
+    const { service, state } = makeWorld();
+    const id = await service.createDirect('DG001', [1], 'TT001');
+    state.books[1].so_luong_con = 0;
+    await expect(service.updateBooks(id, [1, 2])).resolves.toBeUndefined();
+  });
+
+  test('không thêm đầu sách độc giả đang giữ ở phiếu khác', async () => {
+    const { service, seedLoan } = makeWorld();
+    const id = await service.createDirect('DG001', [1], 'TT001');
+    seedLoan('DG001', 'Chờ duyệt', [2]);
+    expect((await errorsOf(service.updateBooks(id, [1, 2]))).join()).toMatch(/đang mượn hoặc chờ/);
+  });
+
+  test('không vượt hạn mức', async () => {
+    const { service, seedLoan } = makeWorld();
+    const id = await service.createDirect('DG001', [1], 'TT001');
+    seedLoan('DG001', 'Đang mượn', [5, 6, 7], { han_tra: '2026-03-20' });
+    expect((await errorsOf(service.updateBooks(id, [1, 2, 3]))).join()).toMatch(/vượt quá tối đa 5/);
+  });
+
+  test('phiếu quá hạn không sửa được', async () => {
+    const { service, ctx } = makeWorld();
+    const id = await service.createDirect('DG001', [1, 2], 'TT001');
+    ctx.today = '2026-03-25';
+    await expect(service.updateBooks(id, [1])).rejects.toThrow(/quá hạn/);
+  });
+
+  test('chỉ sửa phiếu Đang mượn', async () => {
+    const { service } = makeWorld();
+    const id = await service.createRequest('DG001', [1]);
+    await expect(service.updateBooks(id, [2])).rejects.toBeInstanceOf(BusinessError);
+  });
+
+  test('không đổi sách nào thì báo lỗi; danh sách rỗng bị từ chối', async () => {
+    const { service } = makeWorld();
+    const id = await service.createDirect('DG001', [1], 'TT001');
+    expect((await errorsOf(service.updateBooks(id, [1]))).join()).toMatch(/chưa thay đổi/i);
+    expect((await errorsOf(service.updateBooks(id, []))).join()).toMatch(/ít nhất một/);
   });
 });

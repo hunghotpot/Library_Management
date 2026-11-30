@@ -7,6 +7,7 @@
     { label: 'Tất cả', value: '', count: summary.tat_ca, always: true },
     { label: 'Đang mượn', value: 'Đang mượn', count: n('Đang mượn', 'phieu') },
     { label: 'Chờ duyệt', value: 'Chờ duyệt', count: n('Chờ duyệt', 'phieu') },
+    { label: 'Chờ nhận sách', value: 'Chờ nhận sách', count: n('Chờ nhận sách', 'phieu') },
     { label: 'Quá hạn', value: 'Quá hạn', count: summary.qua_han, alert: true },
     { label: 'Chờ xác nhận trả', value: 'Chờ xác nhận trả', count: n('Chờ xác nhận trả', 'phieu') },
     { label: 'Đã trả', value: 'Đã trả', count: n('Đã trả', 'phieu') },
@@ -16,7 +17,7 @@
   const canFilter = summary.tat_ca > 1 || !!filters.trang_thai;
   const giu = n('Đang mượn', 'cuon') + n('Chờ xác nhận trả', 'cuon');
 %>
-<p class="summary-line">Đang mượn <strong><%= giu %></strong> cuốn · chờ duyệt <strong><%= n('Chờ duyệt', 'cuon') %></strong> cuốn ·
+<p class="summary-line">Đang mượn <strong><%= giu %></strong> cuốn · chờ duyệt <strong><%= n('Chờ duyệt', 'cuon') %></strong> cuốn · chờ nhận <strong><%= n('Chờ nhận sách', 'cuon') %></strong> cuốn ·
   quá hạn <strong class="<%= summary.qua_han ? 'overdue-days' : '' %>"><%= summary.qua_han %></strong> phiếu</p>
 <% if (summary.qua_han > 0) { %>
   <div class="alert alert--error" role="alert">
@@ -60,40 +61,21 @@
     <tbody>
       <% loans.forEach(function (loan) { %>
         <tr class="<%= loan.quaHan ? 'row--overdue' : '' %>">
-          <td class="cell-title">Phiếu #<%= loan.ma_phieu_muon %></td>
+          <td class="cell-title"><a href="/reader/loans/<%= loan.ma_phieu_muon %>">Phiếu #<%= loan.ma_phieu_muon %></a></td>
           <td class="cell-wrap" data-label="Sách"><%= loan.ds_sach %></td>
           <td data-label="Ngày tạo"><%= fmtDate(loan.ngay_tao) %></td>
-          <td data-label="Hạn trả"><span class="<%= loan.quaHan ? 'overdue-days' : '' %>"><%= fmtDate(loan.han_tra) %></span>
+          <td class="<%= loan.han_tra ? '' : 'cell-empty' %>" data-label="Hạn trả"><span class="<%= loan.quaHan ? 'overdue-days' : '' %>"><%= fmtDate(loan.han_tra) %></span>
             <% if (loan.sapDenHan) { %><span class="due-note"><%= loan.conLai === 0 ? 'Hôm nay' : 'Còn ' + loan.conLai + ' ngày' %></span><% } %></td>
           <td class="cell-status">
             <%- include('../partials/loan-status', { loan }) %>
             <% if (loan.trang_thai === 'Từ chối' && loan.ly_do_tu_choi) { %><div class="muted">Lý do: <%= loan.ly_do_tu_choi %></div><% } %>
           </td>
-          <td data-label="Tiền phạt">
+          <td class="<%= (loan.quaHan || (loan.trang_thai === 'Đã trả' && loan.tien_phat)) ? '' : 'cell-empty' %>" data-label="Tiền phạt">
             <% if (loan.trang_thai === 'Đã trả') { %><%= loan.tien_phat ? money(loan.tien_phat) : '' %>
             <% } else if (loan.quaHan) { %><span class="muted">tạm tính </span><%= money(loan.tienPhatTamTinh) %><% } %>
           </td>
           <td class="actions cell-actions">
-            <% if (loan.trang_thai === 'Chờ duyệt') { %>
-              <form method="post" action="/reader/loans/<%= loan.ma_phieu_muon %>/cancel" class="inline-form"
-                    data-confirm="Yêu cầu mượn #<%= loan.ma_phieu_muon %> sẽ chuyển sang Đã hủy. Bạn có thể gửi yêu cầu mới sau."
-                    data-confirm-title="Hủy yêu cầu mượn #<%= loan.ma_phieu_muon %>"
-                    data-confirm-action="Hủy yêu cầu"
-                    data-confirm-items="<%= JSON.stringify(String(loan.ds_sach || '').split('; ')) %>">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <button type="submit" class="btn btn--small btn--danger-outline">Hủy yêu cầu</button>
-              </form>
-            <% } else if (loan.trang_thai === 'Đang mượn') { %>
-              <form method="post" action="/reader/loans/<%= loan.ma_phieu_muon %>/return-request" class="inline-form"
-                    data-confirm="Yêu cầu trả áp dụng cho toàn bộ sách của phiếu. Bạn cần mang sách đến thư viện để thủ thư xác nhận."
-                    data-confirm-title="Gửi yêu cầu trả phiếu #<%= loan.ma_phieu_muon %>"
-                    data-confirm-action="Gửi yêu cầu trả"
-                    data-confirm-tone="primary"
-                    data-confirm-items="<%= JSON.stringify(String(loan.ds_sach || '').split('; ')) %>">
-                <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                <button type="submit" class="btn btn--small btn--primary">Gửi yêu cầu trả</button>
-              </form>
-            <% } %>
+            <%- include('../partials/reader-loan-actions', { loan }) %>
           </td>
         </tr>
       <% }) %>

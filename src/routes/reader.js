@@ -15,12 +15,7 @@ router.use((req, res, next) => {
 
 router.get('/', wrap(HomeController.readerHome));
 
-router.get('/books', wrap(PortalController.books));
-router.get('/books/:id', wrap(PortalController.bookDetail));
-router.get('/authors', wrap(PortalController.authors));
-router.get('/authors/:id', wrap(PortalController.authorDetail));
-router.get('/categories', wrap(PortalController.categories));
-router.get('/categories/:id', wrap(PortalController.categoryDetail));
+// Các trang tra cứu (sách, tác giả, thể loại) là công khai, khai báo ở routes/catalog.js
 
 router.get('/cart', wrap(CartController.show));
 router.post('/cart/add', wrap(CartController.add));
@@ -28,6 +23,7 @@ router.post('/cart/remove', wrap(CartController.remove));
 router.post('/cart/checkout', wrap(CartController.checkout));
 
 router.get('/loans', wrap(ReaderLoanController.index));
+router.get('/loans/:id', wrap(ReaderLoanController.show));
 router.post('/loans/:id/cancel', wrap(ReaderLoanController.cancel));
 router.post('/loans/:id/return-request', wrap(ReaderLoanController.requestReturn));
 

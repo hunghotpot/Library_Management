@@ -8,6 +8,9 @@ const router = express.Router();
 // Công khai
 router.get('/login', AuthController.showLogin);
 router.post('/login', AuthController.login);
+router.use('/reader', require('./catalog'));
+// Khách vào địa chỉ gốc thì thấy thư viện
+router.get('/', (req, res, next) => (req.session.userId ? next() : res.redirect('/reader/books')));
 
 // Cần đăng nhập
 router.use(requireLogin);

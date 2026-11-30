@@ -26,7 +26,7 @@
     <dt>Trạng thái</dt><dd><span class="badge <%= book.trang_thai === 'Đang lưu hành' ? 'badge--ok' : 'badge--off' %>"><%= book.trang_thai %></span></dd>
     <dt>Tổng số sách</dt><dd><%= book.tong_so_luong %></dd>
     <dt>Còn trong thư viện</dt><dd><%= book.so_luong_con %><% if (book.so_luong_con < 1) { %> <span class="badge badge--warn">Hết sách</span><% } %></dd>
-    <dt>Đang được mượn</dt><dd><%= borrowed %></dd>
+    <dt>Đang mượn hoặc giữ chỗ</dt><dd><%= borrowed %></dd>
   </dl>
 </div>
 <h2 class="section-title">Phiếu mượn chưa trả chứa sách này</h2>

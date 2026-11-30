@@ -1,6 +1,8 @@
 // Phiếu mượn phía thủ thư: T12 danh sách, T13 chi tiết, T14 lập phiếu trực tiếp.
 const Loan = require('../models/Loan');
 const Book = require('../models/Book');
+const Reader = require('../models/Reader');
+const db = require('../config/db');
 const Setting = require('../models/Setting');
 const BorrowService = require('../services/BorrowService');
 const FineService = require('../services/FineService');
@@ -26,6 +28,22 @@ async function renderNewForm(res, status, { values, errors }) {
     title: 'Lập phiếu mượn trực tiếp', values, errors, chosen, maxBooks: settings.so_cuon_toi_da,
   });
 }
+
+/** Trang sửa sách của phiếu đang mượn; ids là danh sách đang chọn (giữ lại khi form báo lỗi). */
+async function renderEditForm(res, status, loan, ids, errors) {
+  const settings = await Setting.getAll();
+  const chosen = [];
+  for (const code of ids) {
+    const book = /^\d{1,9}$/.test(code) ? await Book.findById(parseInt(code, 10)) : null;
+    chosen.push({ ma_sach: code, ten_sach: book ? book.ten_sach : `Mã ${code} (không tồn tại)` });
+  }
+  res.status(status).render('librarian/loans/edit', {
+    title: `Sửa phiếu mượn #${loan.ma_phieu_muon}`, loan, errors, chosen, maxBooks: settings.so_cuon_toi_da,
+  });
+}
+
+/** Phiếu sửa được: đang mượn và chưa quá hạn. */
+const editable = (loan) => loan.trang_thai === 'Đang mượn' && !FineService.isOverdue(loan.trang_thai, loan.han_tra, todayVN());
 
 const LoanController = {
   async index(req, res) {
@@ -75,8 +93,16 @@ const LoanController = {
     const today = todayVN();
     const conLai = loan.han_tra ? diffDays(today, loan.han_tra) : null;
     const next = await Loan.nextInQueue(today, id);
+    // Lý do chưa giao được sách (máy chủ vẫn kiểm tra lại khi bấm)
+    let handOverBlock = '';
+    if (loan.trang_thai === 'Chờ nhận sách') {
+      const reader = await Reader.findById(loan.ma_doc_gia);
+      if (reader.trang_thai !== 'Hoạt động') handOverBlock = 'Tài khoản độc giả đã ngừng hoạt động.';
+      else if (await Loan.hasOverdue(db, loan.ma_doc_gia, today)) handOverBlock = 'Độc giả đang có phiếu mượn quá hạn chưa trả.';
+    }
     res.render('librarian/loans/show', {
       title: `Phiếu mượn #${id}`, loan: info, books, returnFine, conLai, next, borrowDays: settings.so_ngay_muon,
+      handOverBlock, canEdit: editable(loan),
       nhacHan: Number(settings.so_ngay_nhac_han),
     });
   },
@@ -102,9 +128,53 @@ const LoanController = {
     const id = parseId(req.params.id);
     try {
       await BorrowService.approve(id, req.user.code);
-      req.flash('success', 'Đã duyệt phiếu mượn; kho đã được cập nhật.');
+      req.flash('success', 'Đã duyệt; sách được giữ lại chờ độc giả đến nhận.');
       res.redirect(`${BASE}/${id}`);
     } catch (err) { failRedirect(req, res, err, `${BASE}/${id}`); }
+  },
+
+  async handOver(req, res) {
+    const id = parseId(req.params.id);
+    try {
+      await BorrowService.handOver(id, req.user.code);
+      req.flash('success', 'Đã giao sách; hạn trả được tính từ hôm nay.');
+      res.redirect(`${BASE}/${id}`);
+    } catch (err) { failRedirect(req, res, err, `${BASE}/${id}`); }
+  },
+
+  async revertReturn(req, res) {
+    const id = parseId(req.params.id);
+    try {
+      await BorrowService.revertReturn(id);
+      req.flash('success', 'Đã đưa phiếu về trạng thái Đang mượn; kho và hạn trả không đổi.');
+      res.redirect(`${BASE}/${id}`);
+    } catch (err) { failRedirect(req, res, err, `${BASE}/${id}`); }
+  },
+
+  async editForm(req, res) {
+    const id = parseId(req.params.id);
+    const loan = id && (await Loan.findDetail(id));
+    if (!loan) return notFound(res, 'phiếu mượn');
+    if (!editable(loan)) {
+      req.flash('error', 'Chỉ sửa được sách của phiếu đang mượn và chưa quá hạn.');
+      return res.redirect(`${BASE}/${id}`);
+    }
+    const books = await Loan.detailBooks(id);
+    return renderEditForm(res, 200, loan, books.map((b) => String(b.ma_sach)), []);
+  },
+
+  async updateBooks(req, res) {
+    const id = parseId(req.params.id);
+    const ids = bookCodes(req.body);
+    try {
+      await BorrowService.updateBooks(id, ids);
+      req.flash('success', 'Đã cập nhật sách trong phiếu; kho đã được điều chỉnh.');
+      res.redirect(`${BASE}/${id}`);
+    } catch (err) {
+      const loan = err instanceof ValidationError && id && (await Loan.findDetail(id));
+      if (!loan) return failRedirect(req, res, err, `${BASE}/${id}`);
+      return renderEditForm(res, 400, loan, ids, err.errors);
+    }
   },
 
   async reject(req, res) {

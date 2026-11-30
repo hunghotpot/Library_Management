@@ -74,16 +74,66 @@ const ReaderService = {
     await Account.resetReaderPassword(code, await bcrypt.hash(code, BCRYPT_ROUNDS));
   },
 
-  /** Xóa mềm: Ngừng hoạt động (tài khoản tự bị khóa vì đăng nhập kiểm tra trạng thái); không xóa nếu còn phiếu chưa trả. */
+  /** Ngừng hoạt động (tài khoản tự bị khóa vì đăng nhập kiểm tra trạng thái); giữ nguyên lịch sử mượn - trả. */
   async deactivate(code) {
     await withTransaction(async (client) => {
       const reader = await Reader.lockById(client, code);
       if (!reader) throw new BusinessError('Độc giả không tồn tại.');
       if (reader.trang_thai === 'Ngừng hoạt động') throw new BusinessError('Độc giả đã ngừng hoạt động.');
       if (await Reader.hasUnreturnedLoans(client, code)) {
-        throw new BusinessError('Không thể xóa độc giả vì còn phiếu mượn chưa trả.');
+        throw new BusinessError('Không thể ngừng hoạt động độc giả vì còn phiếu mượn chưa kết thúc.');
       }
       await Reader.deactivate(client, code);
+    });
+  },
+
+  /** Mở lại tài khoản đã ngừng hoạt động; mật khẩu giữ nguyên. Tài khoản đã xóa thì phải cấp lại. */
+  async reactivate(code) {
+    await withTransaction(async (client) => {
+      const reader = await Reader.lockById(client, code);
+      if (!reader) throw new BusinessError('Độc giả không tồn tại.');
+      if (reader.trang_thai === 'Hoạt động') throw new BusinessError('Độc giả đang hoạt động.');
+      if (!(await Account.existsForReader(client, code))) {
+        throw new BusinessError('Tài khoản đã bị xóa. Hãy dùng Cấp lại tài khoản.');
+      }
+      await Reader.reactivate(client, code);
+    });
+  },
+
+  /** Xóa hẳn tài khoản đăng nhập; giữ hồ sơ (chuyển sang Ngừng hoạt động) và lịch sử mượn - trả. */
+  async deleteAccount(code) {
+    await withTransaction(async (client) => {
+      if (!(await Reader.lockById(client, code))) throw new BusinessError('Độc giả không tồn tại.');
+      if (!(await Account.existsForReader(client, code))) throw new BusinessError('Độc giả không có tài khoản để xóa.');
+      if (await Reader.hasUnreturnedLoans(client, code)) {
+        throw new BusinessError('Không thể xóa tài khoản vì độc giả còn phiếu mượn chưa kết thúc.');
+      }
+      await Account.deleteForReader(client, code);
+      await Reader.deactivate(client, code);
+    });
+  },
+
+  /** Cấp tài khoản mới cho hồ sơ đã bị xóa tài khoản: mật khẩu là mã số, phải đổi ở lần đăng nhập đầu. */
+  async restoreAccount(code) {
+    const hash = await bcrypt.hash(String(code), BCRYPT_ROUNDS);
+    await withTransaction(async (client) => {
+      if (!(await Reader.lockById(client, code))) throw new BusinessError('Độc giả không tồn tại.');
+      if (await Account.existsForReader(client, code)) throw new BusinessError('Độc giả đã có tài khoản.');
+      await Account.createForReader(client, code, hash);
+      await Reader.reactivate(client, code);
+    });
+  },
+
+  /** Xóa vĩnh viễn độc giả và tài khoản; chỉ khi chưa từng có phiếu mượn nào (để không mất lịch sử). */
+  async purge(code) {
+    await withTransaction(async (client) => {
+      // Khóa dòng độc giả: lập phiếu cũng khóa dòng này nên không có phiếu chen vào giữa lúc kiểm tra và xóa
+      if (!(await Reader.lockById(client, code))) throw new BusinessError('Độc giả không tồn tại.');
+      if (await Reader.hasAnyLoan(client, code)) {
+        throw new BusinessError('Không thể xóa vĩnh viễn vì độc giả đã có phiếu mượn trong lịch sử. Hãy dùng Ngừng hoạt động.');
+      }
+      await Account.deleteForReader(client, code);
+      await Reader.remove(client, code);
     });
   },
 };

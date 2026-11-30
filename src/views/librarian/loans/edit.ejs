@@ -1,0 +1,41 @@
+<%- include('../../partials/header') %>
+<div class="page-narrow">
+<p><a href="/librarian/loans/<%= loan.ma_phieu_muon %>">‹ Phiếu mượn #<%= loan.ma_phieu_muon %></a></p>
+<h1 class="page-title">Sửa sách trong phiếu #<%= loan.ma_phieu_muon %></h1>
+<div class="card form-card">
+  <% if (errors.length) { %>
+    <div class="alert alert--error" role="alert" tabindex="-1" data-focus-on-load><ul><% errors.forEach(function (e) { %><li><%= e %></li><% }) %></ul></div>
+  <% } %>
+  <p><strong>Độc giả:</strong> <%= loan.ten_doc_gia %> (<%= loan.ma_doc_gia %>) · mượn ngày <%= fmtDate(loan.ngay_muon) %> · hạn trả <%= fmtDate(loan.han_tra) %></p>
+  <form method="post" action="/librarian/loans/<%= loan.ma_phieu_muon %>/books" class="form" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="book-picker" data-book-picker data-max="<%= maxBooks %>">
+      <div class="form__group">
+        <label for="book-search">Tìm sách (tên, mã sách hoặc ISBN)</label>
+        <input type="search" id="book-search" autocomplete="off" placeholder="Gõ để tìm sách đang lưu hành" autofocus>
+      </div>
+      <ul class="book-picker__results" id="book-results" aria-label="Kết quả tìm sách" hidden></ul>
+      <p class="hint book-picker__message" role="status" data-picker-message></p>
+
+      <h2 class="section-title">Sách trong phiếu (<span data-picker-count><%= chosen.length %></span>/<%= maxBooks %>)</h2>
+      <ul class="book-picker__chosen" data-picker-chosen>
+        <% chosen.forEach(function (b) { %>
+          <li class="book-picker__item">
+            <input type="hidden" name="ma_sach" value="<%= b.ma_sach %>">
+            <span class="book-picker__title"><%= b.ten_sach %></span>
+            <button type="button" class="btn btn--small btn--danger-outline" data-picker-remove aria-label="Bỏ <%= b.ten_sach %>">Bỏ</button>
+          </li>
+        <% }) %>
+      </ul>
+      <p class="empty" data-picker-empty <%= chosen.length ? 'hidden' : '' %>>Chưa chọn sách nào.</p>
+      <p class="hint">Dùng khi chọn nhầm sách lúc lập phiếu. Sách bỏ ra được cộng lại kho, sách thêm vào bị trừ kho; ngày mượn và hạn trả giữ nguyên.</p>
+    </div>
+
+    <div class="form__actions">
+      <button type="submit" class="btn btn--primary">Lưu thay đổi</button>
+      <a href="/librarian/loans/<%= loan.ma_phieu_muon %>" class="btn">Hủy</a>
+    </div>
+  </form>
+</div>
+</div>
+<%- include('../../partials/footer') %>

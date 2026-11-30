@@ -62,12 +62,16 @@ CREATE TABLE IF NOT EXISTS phieu_muon (
   ngay_muon DATE,
   han_tra DATE,
   ngay_tra_thuc_te DATE,
-  trang_thai VARCHAR(20) NOT NULL DEFAULT 'Chờ duyệt'
-    CHECK (trang_thai IN ('Chờ duyệt', 'Đang mượn', 'Chờ xác nhận trả', 'Đã trả', 'Từ chối', 'Đã hủy')),
+  trang_thai VARCHAR(20) NOT NULL DEFAULT 'Chờ duyệt',
   tien_phat NUMERIC(10,0) NOT NULL DEFAULT 0,
   ly_do_tu_choi VARCHAR(255),
   CONSTRAINT phieu_han_tra_hop_le CHECK (han_tra >= ngay_muon)
 );
+
+-- Ràng buộc trạng thái đặt riêng để CSDL cũ cũng được cập nhật khi chạy lại migrate
+ALTER TABLE phieu_muon DROP CONSTRAINT IF EXISTS phieu_muon_trang_thai_check;
+ALTER TABLE phieu_muon ADD CONSTRAINT phieu_muon_trang_thai_check
+  CHECK (trang_thai IN ('Chờ duyệt', 'Chờ nhận sách', 'Đang mượn', 'Chờ xác nhận trả', 'Đã trả', 'Từ chối', 'Đã hủy'));
 
 CREATE TABLE IF NOT EXISTS chi_tiet_phieu_muon (
   ma_phieu_muon INT NOT NULL REFERENCES phieu_muon(ma_phieu_muon),
@@ -80,6 +84,8 @@ CREATE TABLE IF NOT EXISTS tham_so (
   gia_tri INT NOT NULL,
   mo_ta VARCHAR(255)
 );
+
+UPDATE tham_so SET mo_ta = 'Số ngày được mượn tính từ ngày giao sách' WHERE ten_tham_so = 'so_ngay_muon';
 
 -- Index phục vụ tìm kiếm (~10.000 sách) và các truy vấn phiếu mượn
 CREATE INDEX IF NOT EXISTS idx_sach_ten_trgm ON sach USING gin (ten_sach gin_trgm_ops);

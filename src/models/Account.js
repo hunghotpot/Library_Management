@@ -22,6 +22,15 @@ const Account = {
     return rows[0] || null;
   },
 
+  async existsForReader(client, readerCode) {
+    const { rows } = await client.query('SELECT 1 FROM tai_khoan WHERE ma_doc_gia = $1', [readerCode]);
+    return rows.length > 0;
+  },
+
+  async deleteForReader(client, readerCode) {
+    await client.query('DELETE FROM tai_khoan WHERE ma_doc_gia = $1', [readerCode]);
+  },
+
   async createForReader(client, readerCode, hash) {
     await client.query(
       `INSERT INTO tai_khoan (vai_tro, ma_doc_gia, mat_khau_hash, phai_doi_mat_khau)

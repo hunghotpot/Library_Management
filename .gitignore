@@ -11,10 +11,14 @@ backups/
 .claude/
 .impeccable/
 .playwright-mcp/
+CLAUDE.md
 
 # Tệp Word báo cáo (thư mục docs/ vẫn được đưa lên kho mã)
 docs/*.docx
 ~$*.docx
+
+# Tệp nguồn và ảnh sơ đồ của báo cáo
+docs/so_do/
 
 # Tệp hệ điều hành / trình soạn thảo
 .DS_Store

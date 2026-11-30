@@ -5,13 +5,18 @@
 <%
   const held = loan.trang_thai === 'Đang mượn' || loan.trang_thai === 'Chờ xác nhận trả';
   const pending = loan.trang_thai === 'Chờ duyệt';
+  const pickup = loan.trang_thai === 'Chờ nhận sách';
+  const cancellable = pending || pickup || (loan.trang_thai === 'Đang mượn' && !loan.quaHan);
+  const restocks = pickup || loan.trang_thai === 'Đang mượn';
   const finished = loan.trang_thai === 'Từ chối' || loan.trang_thai === 'Đã hủy';
   const outOfStock = pending ? books.filter(function (b) { return b.so_luong_con < 1 || b.trang_thai_sach !== 'Đang lưu hành'; }) : [];
   const bookTitles = books.map(function (b) { return b.ten_sach; });
 %>
 
 <% if (loan.trang_thai === 'Chờ xác nhận trả') { %>
-  <div class="alert alert--info">Độc giả đã gửi yêu cầu trả. Kiểm tra sách thực tế rồi bấm "Xác nhận trả". Nếu sách không đủ, không xác nhận và xử lý ngoài hệ thống.</div>
+  <div class="alert alert--info">Độc giả đã gửi yêu cầu trả. Kiểm tra sách thực tế rồi bấm "Xác nhận trả". Nếu sách không đủ, bấm "Trả thiếu sách" để đưa phiếu về Đang mượn.</div>
+<% } else if (pickup) { %>
+  <div class="alert alert--info">Sách đã được giữ cho độc giả. Khi độc giả đến nhận, bấm "Xác nhận giao sách"; hạn trả tính từ ngày giao.</div>
 <% } %>
 
 <section class="summary <%= loan.quaHan ? 'summary--overdue' : '' %>" aria-label="Tóm tắt phiếu">
@@ -41,7 +46,7 @@
           </span>
         <% } %>
       <% } else { %>
-        <span class="summary__note">Chưa duyệt. Hạn trả sẽ là <%= borrowDays %> ngày sau ngày duyệt.</span>
+        <span class="summary__note"><%= pickup ? 'Chưa giao sách.' : 'Chưa duyệt.' %> Hạn trả sẽ là <%= borrowDays %> ngày sau ngày giao sách.</span>
       <% } %>
     </span>
   </div>
@@ -75,6 +80,7 @@
 </div>
 
 <h2 class="section-title">Sách trong phiếu (<%= books.length %>)</h2>
+<% if (canEdit) { %><p><a href="/librarian/loans/<%= loan.ma_phieu_muon %>/edit" class="btn btn--small">Sửa sách trong phiếu</a></p><% } %>
 <div class="table-wrap">
   <table class="table table--books">
     <caption class="visually-hidden">Sách trong phiếu mượn</caption>
@@ -101,7 +107,7 @@
 </div>
 
 <%# Thanh hành động nằm ngay sau danh sách sách cần đối chiếu; trên điện thoại dính ở đáy màn hình (vùng ngón cái) %>
-<section class="action-bar <%= (pending || held) ? '' : 'action-bar--static' %>" aria-label="Thao tác với phiếu">
+<section class="action-bar <%= (pending || pickup || held) ? '' : 'action-bar--static' %>" aria-label="Thao tác với phiếu">
   <div class="action-bar__buttons">
     <% if (pending) { %>
       <form method="post" action="/librarian/loans/<%= loan.ma_phieu_muon %>/approve" class="inline-form">
@@ -111,9 +117,22 @@
       <button type="button" class="btn btn--danger-outline" data-modal-open="reject-dialog"
               data-action="/librarian/loans/<%= loan.ma_phieu_muon %>/reject">Từ chối</button>
     <% } %>
+    <% if (pickup && handOverBlock) { %>
+      <button type="button" class="btn btn--primary" aria-disabled="true" aria-describedby="handover-reason">Xác nhận giao sách</button>
+    <% } else if (pickup) { %>
+      <form method="post" action="/librarian/loans/<%= loan.ma_phieu_muon %>/hand-over" class="inline-form"
+            data-confirm="Giao <%= loan.so_cuon %> cuốn cho <%= loan.ten_doc_gia %> (<%= loan.ma_doc_gia %>). Hạn trả là <%= borrowDays %> ngày kể từ hôm nay."
+            data-confirm-title="Giao sách phiếu #<%= loan.ma_phieu_muon %>"
+            data-confirm-action="Xác nhận giao sách"
+            data-confirm-tone="primary"
+            data-confirm-items="<%= JSON.stringify(bookTitles) %>">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn btn--primary">Xác nhận giao sách</button>
+      </form>
+    <% } %>
     <% if (held) { %>
       <form method="post" action="/librarian/loans/<%= loan.ma_phieu_muon %>/confirm-return" class="inline-form"
-            data-confirm="Độc giả <%= loan.ten_doc_gia %> (<%= loan.ma_doc_gia %>) đang trả <%= loan.so_cuon %> cuốn. Đối chiếu sách thực tế với danh sách dưới đây; chỉ xác nhận khi đã nhận đủ. Nếu thiếu, xử lý ngoài hệ thống."
+            data-confirm="Độc giả <%= loan.ten_doc_gia %> (<%= loan.ma_doc_gia %>) đang trả <%= loan.so_cuon %> cuốn. Đối chiếu sách thực tế với danh sách dưới đây; chỉ xác nhận khi đã nhận đủ. <%= loan.trang_thai === 'Chờ xác nhận trả' ? 'Nếu thiếu, bấm Quay lại rồi chọn Trả thiếu sách.' : 'Nếu thiếu, chưa xác nhận trả.' %>"
             data-confirm-title="Xác nhận trả phiếu #<%= loan.ma_phieu_muon %>"
             data-confirm-action="Xác nhận đã nhận đủ sách"
             data-confirm-tone="primary"
@@ -125,6 +144,15 @@
         <button type="submit" class="btn btn--primary">Xác nhận trả</button>
       </form>
     <% } %>
+    <% if (loan.trang_thai === 'Chờ xác nhận trả') { %>
+      <form method="post" action="/librarian/loans/<%= loan.ma_phieu_muon %>/revert-return" class="inline-form"
+            data-confirm="Phiếu trở về Đang mượn. Kho và hạn trả không đổi; độc giả phải mang đủ sách đến và gửi lại yêu cầu trả, hoặc thủ thư xác nhận trả tại quầy."
+            data-confirm-title="Trả thiếu sách ở phiếu #<%= loan.ma_phieu_muon %>"
+            data-confirm-action="Đưa về Đang mượn">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button type="submit" class="btn">Trả thiếu sách</button>
+      </form>
+    <% } %>
   </div>
   <p class="action-bar__next">
     <% if (next) { %>
@@ -134,21 +162,20 @@
     <% } %>
   </p>
 </section>
+<% if (pickup && handOverBlock) { %><p class="hint hint--warn" id="handover-reason">Chưa thể giao sách: <%= handOverBlock %> <a href="/librarian/loans?doc_gia=<%= encodeURIComponent(loan.ma_doc_gia) %>">Xem phiếu của độc giả</a></p><% } %>
 <% if (outOfStock.length) { %><p class="visually-hidden" id="stock-warning">Không thể duyệt vì có sách hết trong kho hoặc đã ngừng lưu hành.</p><% } %>
 
-<% if (pending || loan.trang_thai === 'Đang mượn') { %>
+<% if (cancellable) { %>
   <section class="more-actions" aria-label="Thao tác khác">
     <form method="post" action="/librarian/loans/<%= loan.ma_phieu_muon %>/cancel" class="inline-form"
-          data-confirm="Phiếu mượn #<%= loan.ma_phieu_muon %> của <%= loan.ten_doc_gia %> (<%= loan.ma_doc_gia %>) sẽ chuyển sang Đã hủy.<%= loan.trang_thai === 'Đang mượn' ? ' Số lượng sách sẽ được hoàn lại kho.' : ' Kho chưa bị trừ nên không thay đổi.' %>"
+          data-confirm="Phiếu mượn #<%= loan.ma_phieu_muon %> của <%= loan.ten_doc_gia %> (<%= loan.ma_doc_gia %>) sẽ chuyển sang Đã hủy.<%= restocks ? ' Số lượng sách sẽ được hoàn lại kho.' : ' Kho chưa bị trừ nên không thay đổi.' %>"
           data-confirm-title="Hủy phiếu #<%= loan.ma_phieu_muon %>"
           data-confirm-action="Hủy phiếu"
-          data-confirm-items="<%= JSON.stringify(bookTitles) %>"
-          data-confirm-highlight="<%= loan.quaHan ? 'Phiếu đang quá hạn ' + loan.soNgayTre + ' ngày: tiền phạt tạm tính ' + money(loan.tienPhatTamTinh) + ' sẽ không được ghi nhận.' : '' %>"
-          data-confirm-highlight-tone="danger">
+          data-confirm-items="<%= JSON.stringify(bookTitles) %>">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <button type="submit" class="btn btn--link btn--link-danger">Hủy phiếu này</button>
     </form>
-    <span class="hint">Dùng khi phiếu được lập nhầm<%= loan.trang_thai === 'Đang mượn' ? '; sách sẽ được hoàn lại kho' : '' %>.</span>
+    <span class="hint">Dùng khi <%= pickup ? 'độc giả không đến nhận hoặc phiếu lập nhầm' : 'phiếu được lập nhầm' %><%= restocks ? '; sách sẽ được hoàn lại kho' : '' %>.</span>
   </section>
 <% } %>
 

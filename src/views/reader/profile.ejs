@@ -40,12 +40,12 @@
       <% if (reader.yeu_cau_xoa) { %>
         <div class="alert alert--info">Bạn đã gửi yêu cầu xóa tài khoản. Vui lòng chờ thủ thư xử lý.</div>
       <% } else { %>
-        <p>Gửi yêu cầu để thủ thư xóa tài khoản của bạn. Thủ thư chỉ xóa được khi bạn không còn sách mượn chưa trả.</p>
+        <p>Gửi yêu cầu để thủ thư xóa tài khoản đăng nhập của bạn; hồ sơ và lịch sử mượn - trả vẫn được thư viện giữ. Thủ thư chỉ xóa được khi bạn không còn phiếu mượn chưa kết thúc.</p>
         <% if (heldBooks > 0) { %>
-          <p class="hint hint--warn">Bạn còn <strong><%= heldBooks %></strong> cuốn đang mượn hoặc chờ duyệt. Bạn vẫn gửi được yêu cầu, nhưng thủ thư chỉ xóa sau khi bạn đã trả hết.</p>
+          <p class="hint hint--warn">Bạn còn <strong><%= heldBooks %></strong> cuốn đang mượn hoặc đang chờ. Bạn vẫn gửi được yêu cầu, nhưng thủ thư chỉ xóa sau khi bạn đã trả hết.</p>
         <% } %>
         <form method="post" action="/reader/profile/delete-request"
-              data-confirm="Thủ thư sẽ xem xét và xóa tài khoản của bạn. Việc này không hoàn tác được sau khi thủ thư xử lý."
+              data-confirm="Thủ thư sẽ xóa tài khoản đăng nhập của bạn. Khi đó bạn không đăng nhập được; muốn dùng lại phải được cấp tài khoản mới."
               data-confirm-title="Gửi yêu cầu xóa tài khoản"
               data-confirm-action="Gửi yêu cầu xóa"
               <%- heldBooks > 0 ? 'data-confirm-highlight="' + ('Bạn còn ' + heldBooks + ' cuốn chưa trả; thủ thư sẽ chưa xóa được cho tới khi bạn trả hết.') + '" data-confirm-highlight-tone="danger"' : '' %>>

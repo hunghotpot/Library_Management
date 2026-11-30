@@ -62,6 +62,7 @@ const loans = [
   ['DG011', 'TT001', -5, null, null, null, 'Từ chối', 0, 'Độc giả đang có phiếu quá hạn chưa trả', [19]],
   ['DG012', null, -4, null, null, null, 'Đã hủy', 0, null, [20]],
   ['DG001', 'TT002', -2, -2, 12, null, 'Đang mượn', 0, null, [21]],
+  ['DG013', 'TT001', -1, null, null, null, 'Chờ nhận sách', 0, null, [22]],
 ];
 
 async function main() {
@@ -77,7 +78,7 @@ async function main() {
 
     await c.query(
       `INSERT INTO tham_so (ten_tham_so, gia_tri, mo_ta) VALUES
-       ('so_ngay_muon', 14, 'Số ngày được mượn tính từ ngày duyệt'),
+       ('so_ngay_muon', 14, 'Số ngày được mượn tính từ ngày giao sách'),
        ('so_cuon_toi_da', 5, 'Số cuốn tối đa mỗi độc giả được mượn cùng lúc'),
        ('muc_phat_moi_ngay', 5000, 'Mức phạt (VNĐ) mỗi ngày trễ cho mỗi cuốn'),
        ('so_ngay_nhac_han', 3, 'Nhắc hạn khi còn không quá số ngày này')`
@@ -137,11 +138,11 @@ async function main() {
       `UPDATE sach s SET so_luong_con = s.tong_so_luong - COALESCE((
          SELECT COUNT(*) FROM chi_tiet_phieu_muon ct
          JOIN phieu_muon p ON p.ma_phieu_muon = ct.ma_phieu_muon
-         WHERE ct.ma_sach = s.ma_sach AND p.trang_thai IN ('Đang mượn', 'Chờ xác nhận trả')), 0)`
+         WHERE ct.ma_sach = s.ma_sach AND p.trang_thai IN ('Chờ nhận sách', 'Đang mượn', 'Chờ xác nhận trả')), 0)`
     );
   });
 
-  console.log('Seed xong: 2 thủ thư, 15 độc giả, 10 tác giả, 6 thể loại, 30 sách, 13 phiếu mượn.');
+  console.log('Seed xong: 2 thủ thư, 15 độc giả, 10 tác giả, 6 thể loại, 30 sách, 14 phiếu mượn.');
   console.log('Đăng nhập thử: TT001/TT001 (thủ thư), DG001/DG001 (độc giả, phải đổi mật khẩu lần đầu).');
 }
 

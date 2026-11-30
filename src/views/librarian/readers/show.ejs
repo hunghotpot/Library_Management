@@ -16,33 +16,81 @@
       <button type="submit" class="btn">Đặt lại mật khẩu</button>
     </form>
     <% if (summary.unreturned.length) { %>
-      <button type="button" class="btn btn--danger-outline" aria-disabled="true" aria-describedby="delete-reason">Xóa</button>
+      <button type="button" class="btn btn--danger-outline" aria-disabled="true" aria-describedby="deactivate-reason">Ngừng hoạt động</button>
     <% } else { %>
-    <form method="post" action="/librarian/readers/<%= reader.ma_doc_gia %>/delete" class="inline-form"
-          data-confirm="Tài khoản bị khóa; lịch sử mượn - trả vẫn được giữ."
-          data-confirm-title="Xóa độc giả <%= reader.ho_ten %> (<%= reader.ma_doc_gia %>)?"
-          data-confirm-action="Xóa độc giả"
-          data-confirm-highlight="Độc giả chuyển sang Ngừng hoạt động và không đăng nhập được nữa."
+    <form method="post" action="/librarian/readers/<%= reader.ma_doc_gia %>/deactivate" class="inline-form"
+          data-confirm="Tài khoản được giữ nhưng tạm khóa; thông tin và lịch sử mượn - trả không đổi. Có thể kích hoạt lại sau."
+          data-confirm-title="Ngừng hoạt động <%= reader.ho_ten %> (<%= reader.ma_doc_gia %>)?"
+          data-confirm-action="Ngừng hoạt động"
+          data-confirm-highlight="Độc giả sẽ không đăng nhập và không mượn sách được nữa."
           data-confirm-highlight-tone="danger">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-      <button type="submit" class="btn btn--danger-outline">Xóa</button>
+      <button type="submit" class="btn btn--danger-outline">Ngừng hoạt động</button>
     </form>
     <% } %>
+    <% } else if (hasAccount) { %>
+    <form method="post" action="/librarian/readers/<%= reader.ma_doc_gia %>/reactivate" class="inline-form"
+          data-confirm="Độc giả đăng nhập và mượn sách được trở lại, dùng mật khẩu trước đó."
+          data-confirm-title="Kích hoạt lại <%= reader.ho_ten %> (<%= reader.ma_doc_gia %>)?"
+          data-confirm-action="Kích hoạt lại"
+          data-confirm-tone="primary">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn--primary">Kích hoạt lại</button>
+    </form>
+    <% } else { %>
+    <form method="post" action="/librarian/readers/<%= reader.ma_doc_gia %>/restore-account" class="inline-form"
+          data-confirm="Tạo tài khoản mới cho hồ sơ này và cho độc giả hoạt động lại."
+          data-confirm-title="Cấp lại tài khoản cho <%= reader.ho_ten %> (<%= reader.ma_doc_gia %>)?"
+          data-confirm-action="Cấp lại tài khoản"
+          data-confirm-highlight="Mật khẩu ban đầu là mã số <%= reader.ma_doc_gia %>; phải đổi ở lần đăng nhập đầu."
+          data-confirm-highlight-tone="info"
+          data-confirm-tone="primary">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn--primary">Cấp lại tài khoản</button>
+    </form>
+    <% } %>
+    <% if (hasAccount) { %>
+    <% if (summary.unreturned.length) { %>
+      <button type="button" class="btn btn--danger-outline" aria-disabled="true" aria-describedby="deactivate-reason">Xóa tài khoản</button>
+    <% } else { %>
+    <form method="post" action="/librarian/readers/<%= reader.ma_doc_gia %>/delete-account" class="inline-form"
+          data-confirm="Tài khoản đăng nhập và mật khẩu bị xóa khỏi cơ sở dữ liệu. Hồ sơ độc giả và lịch sử mượn - trả vẫn được giữ."
+          data-confirm-title="Xóa tài khoản của <%= reader.ho_ten %> (<%= reader.ma_doc_gia %>)?"
+          data-confirm-action="Xóa tài khoản"
+          data-confirm-highlight="Muốn dùng lại phải cấp tài khoản mới."
+          data-confirm-highlight-tone="danger"
+          data-confirm-focus="cancel">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn--danger-outline">Xóa tài khoản</button>
+    </form>
+    <% } %>
+    <% } %>
+    <% if (!loans.length) { %>
+    <form method="post" action="/librarian/readers/<%= reader.ma_doc_gia %>/purge" class="inline-form"
+          data-confirm="Hồ sơ độc giả (kèm tài khoản nếu còn) bị xóa khỏi cơ sở dữ liệu. Chỉ làm được vì độc giả chưa từng có phiếu mượn."
+          data-confirm-title="Xóa vĩnh viễn <%= reader.ho_ten %> (<%= reader.ma_doc_gia %>)?"
+          data-confirm-action="Xóa vĩnh viễn"
+          data-confirm-highlight="Không thể hoàn tác."
+          data-confirm-highlight-tone="danger"
+          data-confirm-focus="cancel">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button type="submit" class="btn btn--link btn--link-danger">Xóa vĩnh viễn</button>
+    </form>
     <% } %>
   </div>
 </div>
 <% if (reader.trang_thai === 'Hoạt động' && summary.unreturned.length) { %>
-  <p class="hint hint--warn hint--tight" id="delete-reason" role="status">Chưa thể xóa: còn <%= summary.unreturned.length %> phiếu chưa trả
+  <p class="hint hint--warn hint--tight" id="deactivate-reason" role="status">Chưa thể ngừng hoạt động hoặc xóa tài khoản: còn <%= summary.unreturned.length %> phiếu chưa kết thúc
     (<%= summary.unreturned.map(function (l) { return '#' + l.ma_phieu_muon + (l.quaHan ? ' quá hạn ' + l.soNgayTre + ' ngày' : ''); }).join(', ') %>). Cần trả hết sách hoặc hủy yêu cầu trước.</p>
 <% } %>
 <section class="summary <%= summary.overdue.length ? 'summary--overdue' : '' %>" aria-label="Tình trạng mượn">
   <div class="summary__item"><span class="summary__label">Phiếu chưa trả</span><span class="summary__value"><%= summary.unreturned.length %></span></div>
   <div class="summary__item"><span class="summary__label">Quá hạn</span><span class="summary__value"><% if (summary.overdue.length) { %><span class="overdue-days"><%= summary.overdue.length %> phiếu</span><% } else { %>Không<% } %></span></div>
   <div class="summary__item"><span class="summary__label">Phạt tạm tính</span><span class="summary__value"><% if (summary.fine > 0) { %><span class="money money--danger"><%= money(summary.fine) %></span><% } else { %>Không có<% } %></span></div>
-  <div class="summary__item"><span class="summary__label">Trạng thái tài khoản</span><span class="summary__value"><span class="badge <%= reader.trang_thai === 'Hoạt động' ? 'badge--ok' : 'badge--off' %>"><%= reader.trang_thai %></span></span></div>
+  <div class="summary__item"><span class="summary__label">Trạng thái tài khoản</span><span class="summary__value"><span class="badge <%= reader.trang_thai === 'Hoạt động' ? 'badge--ok' : 'badge--off' %>"><%= reader.trang_thai %></span><% if (!hasAccount) { %> <span class="badge badge--off">Không có tài khoản</span><% } %></span></div>
 </section>
 <% if (reader.yeu_cau_xoa) { %>
-  <div class="alert alert--info">Độc giả này đã gửi yêu cầu xóa tài khoản. Bạn có thể xử lý bằng nút "Xóa".</div>
+  <div class="alert alert--info">Độc giả này đã gửi yêu cầu xóa tài khoản. Bạn xử lý bằng nút "Xóa tài khoản"<%= loans.length ? '' : ' (hoặc "Xóa vĩnh viễn" để bỏ cả hồ sơ)' %>.</div>
 <% } %>
 <div class="card">
   <dl class="detail detail--cols">

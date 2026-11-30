@@ -70,6 +70,7 @@ const HomeController = {
       status: {
         dangMuon: summary.byStatus['Đang mượn'] ? summary.byStatus['Đang mượn'].cuon : 0,
         choDuyet: summary.byStatus['Chờ duyệt'] ? summary.byStatus['Chờ duyệt'].phieu : 0,
+        choNhan: summary.byStatus['Chờ nhận sách'] ? summary.byStatus['Chờ nhận sách'].phieu : 0,
         quaHan: summary.qua_han,
       },
     });

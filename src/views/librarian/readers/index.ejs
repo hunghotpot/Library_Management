@@ -51,6 +51,7 @@
           <td><%= r.so_dien_thoai %></td>
           <td>
             <span class="badge <%= r.trang_thai === 'Hoạt động' ? 'badge--ok' : 'badge--off' %>"><%= r.trang_thai %></span>
+            <% if (!r.co_tai_khoan) { %><div class="cell-note">Không có tài khoản</div><% } %>
           </td>
         </tr>
       <% }) %>

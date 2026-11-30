@@ -1,3 +1,15 @@
+// Hiệu ứng chuyển trang có thể bị trình duyệt bỏ qua (trang đã hiện trước đó, tab ẩn...): khi đó chuyển trang
+// như thường, không để lời hứa bị từ chối hiện thành lỗi ở console.
+['pagereveal', 'pageswap'].forEach(function (name) {
+  window.addEventListener(name, function (event) {
+    var transition = event.viewTransition;
+    if (!transition) return;
+    ['ready', 'finished', 'updateCallbackDone'].forEach(function (key) {
+      if (transition[key]) transition[key].catch(function () {});
+    });
+  });
+});
+
 // Hộp thoại xác nhận (form có data-confirm) và modal thêm/sửa (nút có data-modal-open).
 // Tùy chọn cho hộp xác nhận: data-confirm-title, data-confirm-action (nhãn nút), data-confirm-tone ("danger" mặc định
 // hoặc "primary"), data-confirm-items (JSON danh sách), data-confirm-highlight (dòng nhấn mạnh),
@@ -293,8 +305,8 @@
     if (r.trang_thai !== 'Hoạt động') return { text: r.ho_ten + ' đã ngừng hoạt động, không thể lập phiếu.', problem: true };
     if (r.qua_han) return { text: r.ho_ten + ' đang có phiếu quá hạn chưa trả, không thể lập phiếu mượn mới.', problem: true, link: loansLink(code, true) };
     var left = r.toi_da - r.dang_giu;
-    if (left <= 0) return { text: r.ho_ten + ' đang mượn hoặc chờ duyệt ' + r.dang_giu + '/' + r.toi_da + ' cuốn, không thể mượn thêm.', problem: true, link: loansLink(code, false) };
-    return { text: r.ho_ten + ' · đang mượn hoặc chờ duyệt ' + r.dang_giu + '/' + r.toi_da + ' cuốn, còn được mượn thêm ' + left + ' cuốn.', problem: false };
+    if (left <= 0) return { text: r.ho_ten + ' đang mượn hoặc đang chờ ' + r.dang_giu + '/' + r.toi_da + ' cuốn, không thể mượn thêm.', problem: true, link: loansLink(code, false) };
+    return { text: r.ho_ten + ' · đang mượn hoặc đang chờ ' + r.dang_giu + '/' + r.toi_da + ' cuốn, còn được mượn thêm ' + left + ' cuốn.', problem: false };
   }
 
   function lookup() {
